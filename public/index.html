@@ -8,6 +8,11 @@
   <meta property="og:image" content="/images/thumb.jpeg">
   <link rel="icon" href="/images/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <meta name="theme-color" content="#f4f0e7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12100d" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="/css/site.css">
 </head>
 <body>
@@ -26,68 +31,74 @@
 
   <section id="build">
     <h2 class="label">Building now <small>last push from GitHub</small></h2>
-    <div class="row">
-      <h3>Nostr Vault</h3>
-      <p>Your phone or computer becomes your own relay. Web of trust feeds, DMs and media on iOS, Mac, Android, Linux and the web.</p>
-      <div class="links"><span class="st" data-repos="btcforplebs/nostr-vault" hidden></span><a href="https://nostrvault.app">site</a><a href="https://nostrvault.app/docs/">docs</a><a href="https://nostrvault.app/stats/">stats</a></div>
-    </div>
-    <div class="row">
-      <h3>MyNostrSpace</h3>
-      <p>The 2005 profile page, on Nostr. Top 8, songs, marketplace.</p>
-      <div class="links"><span class="st" data-repos="btcforplebs/MyNostrSpace" hidden></span><a href="https://mynostrspace.com">open</a><a href="https://github.com/btcforplebs/MyNostrSpace">code</a></div>
-    </div>
-    <div class="row">
-      <h3>Sovereign mesh</h3>
-      <p>Sovereign DNS, nostr-vpn and FIPS: a private network you key with your npub.</p>
-      <div class="links"><span class="st" data-repos="btcforplebs/sovereign-dns btcforplebs/nostr-vpn btcforplebs/fips" hidden></span><a href="https://github.com/btcforplebs/sovereign-dns">dns</a><a href="https://github.com/btcforplebs/nostr-vpn">vpn</a><a href="https://github.com/btcforplebs/fips">fips</a></div>
-    </div>
-    <div class="row">
-      <h3>Lot Radio on Nostr</h3>
-      <p>A bot that brings The Lot Radio's live stream and show schedule to Nostr live clients.</p>
-      <div class="links"><span class="st">nostr bot</span></div>
+    <div class="rows">
+      <div class="row">
+        <h3>Nostr Vault</h3>
+        <p>Your phone or computer becomes your own relay. Web of trust feeds, DMs and media on iOS, Mac, Android, Linux and the web.</p>
+        <div class="links"><span class="st" data-repos="btcforplebs/nostr-vault" hidden></span><a href="https://nostrvault.app">site</a><a href="https://nostrvault.app/docs/">docs</a><a href="https://nostrvault.app/stats/">stats</a></div>
+      </div>
+      <div class="row">
+        <h3>MyNostrSpace</h3>
+        <p>The 2005 profile page, on Nostr. Top 8, songs, marketplace.</p>
+        <div class="links"><span class="st" data-repos="btcforplebs/MyNostrSpace" hidden></span><a href="https://mynostrspace.com">open</a><a href="https://github.com/btcforplebs/MyNostrSpace">code</a></div>
+      </div>
+      <div class="row">
+        <h3>Sovereign mesh</h3>
+        <p>Sovereign DNS, nostr-vpn and FIPS: a private network you key with your npub.</p>
+        <div class="links"><span class="st" data-repos="btcforplebs/sovereign-dns btcforplebs/nostr-vpn btcforplebs/fips" hidden></span><a href="https://github.com/btcforplebs/sovereign-dns">dns</a><a href="https://github.com/btcforplebs/nostr-vpn">vpn</a><a href="https://github.com/btcforplebs/fips">fips</a></div>
+      </div>
+      <div class="row">
+        <h3>Lot Radio on Nostr</h3>
+        <p>A bot that brings The Lot Radio's live stream and show schedule to Nostr live clients.</p>
+        <div class="links"><span class="st">nostr bot</span></div>
+      </div>
     </div>
   </section>
 
   <section id="runs">
     <h2 class="label">Runs here <small>checked by your browser just now</small></h2>
-    <div class="row">
-      <h3>Relay</h3>
-      <p><button class="wss" type="button" title="Copy">wss://relay.btcforplebs.com</button> open public relay. <a href="/relay/">rules</a></p>
-      <div class="links"><span class="st" data-nip11="https://relay.btcforplebs.com"><i class="dot"></i><span class="st-text">checking</span></span></div>
-    </div>
-    <div class="row">
-      <h3>Haven</h3>
-      <p><button class="wss" type="button" title="Copy">wss://logen.btcforplebs.com</button> my personal outbox relay.</p>
-      <div class="links"><span class="st" data-nip11="https://logen.btcforplebs.com"><i class="dot"></i><span class="st-text">checking</span></span></div>
-    </div>
-    <div class="row">
-      <h3>Git relay</h3>
-      <p>Nostr-native git hosting (ngit) for these projects.</p>
-      <div class="links"><span class="st" data-nip11="https://git.btcforplebs.com"><i class="dot"></i><span class="st-text">checking</span></span><a href="https://git.btcforplebs.com">open</a></div>
-    </div>
-    <div class="row">
-      <h3>NIP-05</h3>
-      <p>Verified Nostr names on this domain, like <code>logen@btcforplebs.com</code>.</p>
-      <div class="links"><span class="st" data-nip05="/.well-known/nostr.json"><i class="dot"></i><span class="st-text">checking</span></span></div>
+    <div class="rows">
+      <div class="row">
+        <h3>Relay</h3>
+        <p><button class="wss" type="button" title="Copy">wss://relay.btcforplebs.com</button> open public relay. <a href="/relay/">rules</a></p>
+        <div class="links"><span class="st" data-nip11="https://relay.btcforplebs.com"><i class="dot"></i><span class="st-text">checking</span></span></div>
+      </div>
+      <div class="row">
+        <h3>Haven</h3>
+        <p><button class="wss" type="button" title="Copy">wss://logen.btcforplebs.com</button> my personal outbox relay.</p>
+        <div class="links"><span class="st" data-nip11="https://logen.btcforplebs.com"><i class="dot"></i><span class="st-text">checking</span></span></div>
+      </div>
+      <div class="row">
+        <h3>Git relay</h3>
+        <p>Nostr-native git hosting (ngit) for these projects.</p>
+        <div class="links"><span class="st" data-nip11="https://git.btcforplebs.com"><i class="dot"></i><span class="st-text">checking</span></span><a href="https://git.btcforplebs.com">open</a></div>
+      </div>
+      <div class="row">
+        <h3>NIP-05</h3>
+        <p>Verified Nostr names on this domain, like <code>logen@btcforplebs.com</code>.</p>
+        <div class="links"><span class="st" data-nip05="/.well-known/nostr.json"><i class="dot"></i><span class="st-text">checking</span></span></div>
+      </div>
     </div>
   </section>
 
   <section id="tools">
     <h2 class="label">Tools <small>run entirely in your browser</small></h2>
-    <div class="row">
-      <h3>NIP-49 decrypt</h3>
-      <p>Turn an ncryptsec back into your key, offline. Save the page and pull the plug.</p>
-      <div class="links"><a href="/nip49-decrypt/">open</a></div>
-    </div>
-    <div class="row">
-      <h3>DM dashboard</h3>
-      <p>Read and answer Nostr DMs with a remote signer. Your key never touches the page.</p>
-      <div class="links"><a href="/dashboard/">open</a></div>
-    </div>
-    <div class="row">
-      <h3>Chat widget</h3>
-      <p>Drop a Nostr support chat on any website with one script tag. It's the chat bubble on the learn pages.</p>
-      <div class="links"><a href="https://github.com/btcforplebs/nostr-chat-widget">embed</a></div>
+    <div class="rows">
+      <div class="row">
+        <h3>NIP-49 decrypt</h3>
+        <p>Turn an ncryptsec back into your key, offline. Save the page and pull the plug.</p>
+        <div class="links"><a href="/nip49-decrypt/">open</a></div>
+      </div>
+      <div class="row">
+        <h3>DM dashboard</h3>
+        <p>Read and answer Nostr DMs with a remote signer. Your key never touches the page.</p>
+        <div class="links"><a href="/dashboard/">open</a></div>
+      </div>
+      <div class="row">
+        <h3>Chat widget</h3>
+        <p>Drop a Nostr support chat on any website with one script tag. It's the chat bubble on the learn pages.</p>
+        <div class="links"><a href="https://github.com/btcforplebs/nostr-chat-widget">embed</a></div>
+      </div>
     </div>
   </section>
 

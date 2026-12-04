@@ -4,13 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#1a1a2e">
+    <meta name="theme-color" content="#12100d">
     <title>Nostr DM Dashboard</title>
+    <link rel="icon" href="/images/favicon.png" type="image/png">
     <link rel="apple-touch-icon" sizes="512x512" href="./icon.png">
     <meta name="apple-mobile-web-app-title" content="Nostr DMs">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <script src="https://unpkg.com/nostr-tools@2.19.4/lib/nostr.bundle.js"></script>
+    <link rel="stylesheet" href="../css/fonts.css">
     <link rel="stylesheet" href="./src/css/styles.css">
 </head>
 
@@ -45,7 +47,7 @@
             <button class="btn" onclick="connectWithBunker()" id="connectBtn">Connect to Bunker</button>
 
             <div id="bunkerWaiting" class="hidden"
-                style="margin-top: 20px; padding: 20px; background: rgba(253, 173, 1, 0.1); border-radius: 12px; text-align: center;">
+                style="margin-top: 20px; padding: 20px; background: rgba(240, 151, 74, 0.1); border-radius: 12px; text-align: center;">
                 <div class="spinner"></div>
                 <p style="color: rgba(255, 255, 255, 0.8); margin-top: 15px; font-size: 15px;">Waiting for approval from
                     your remote signer...</p>
@@ -64,8 +66,8 @@
                     <li>Your DMs will load automatically once approved</li>
                 </ol>
 
-                <div style="margin-top: 15px; padding: 12px; background: rgba(253, 173, 1, 0.15); border-radius: 8px;">
-                    <strong style="color: #fdad01;">💡 What's a bunker?</strong>
+                <div style="margin-top: 15px; padding: 12px; background: rgba(240, 151, 74, 0.15); border-radius: 8px;">
+                    <strong style="color: #f0974a;">💡 What's a bunker?</strong>
                     <p style="margin-top: 8px; font-size: 13px;">A bunker is a remote signer that keeps your private
                         keys secure. Your keys never leave the bunker - all signing happens remotely via encrypted Nostr
                         messages.</p>

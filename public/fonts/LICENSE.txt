@@ -1,0 +1,3 @@
+Fraunces (Undercase Type), Geist and Geist Mono (Vercel) are licensed under
+the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Latin subsets, self-hosted so no visitor request goes to a third party.

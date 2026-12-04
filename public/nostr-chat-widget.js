@@ -41,16 +41,18 @@
     :root {
       --nc-primary: ${primaryColor};
       --nc-secondary: ${secondaryColor};
-      --nc-bg-glass: rgba(255, 255, 255, 0.08);
-      --nc-bg-glass-light: rgba(255, 255, 255, 0.03);
-      --nc-border-glass: rgba(255, 255, 255, 0.15);
-      --nc-text-primary: #ffffff;
-      --nc-text-secondary: rgba(255, 255, 255, 0.8);
-      --nc-text-muted: rgba(255, 255, 255, 0.6);
+      --nc-bg-glass: var(--nc-secondary);
+      --nc-bg-glass-light: transparent;
+      --nc-border-glass: rgba(255, 255, 255, 0.12);
+      --nc-rule: rgba(255, 255, 255, 0.10);
+      --nc-text-primary: #f4efe6;
+      --nc-text-secondary: rgba(244, 239, 230, 0.78);
+      --nc-text-muted: rgba(244, 239, 230, 0.52);
     }
     .nc-root {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       line-height: 1.5;
+      color: var(--nc-text-primary);
     }
     .nc-root * {
       box-sizing: border-box;
@@ -62,12 +64,12 @@
       z-index: 99999;
     }
     .nc-launcher-btn {
-      background: linear-gradient(to bottom right, var(--nc-primary), var(--nc-secondary));
-      color: white;
+      background: var(--nc-secondary);
+      color: var(--nc-primary);
       border-radius: 9999px;
       padding: 1rem;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-      transition: all 0.3s ease;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+      transition: transform 0.4s cubic-bezier(.2, .7, .2, 1), box-shadow 0.4s cubic-bezier(.2, .7, .2, 1);
       transform: scale(1);
       border: none;
       cursor: pointer;
@@ -76,8 +78,8 @@
       justify-content: center;
     }
     .nc-launcher-btn:hover {
-      opacity: 0.9;
-      transform: scale(1.1);
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 1px var(--nc-primary), 0 22px 44px -16px rgba(0, 0, 0, 0.6);
     }
     .nc-launcher-btn:active {
       transform: scale(0.95);
@@ -91,10 +93,8 @@
     .nc-window {
       pointer-events: auto;
       background: var(--nc-bg-glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--nc-border-glass);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -102,8 +102,9 @@
       height: 100%;
     }
     .nc-header {
-      background: linear-gradient(to bottom right, var(--nc-primary), var(--nc-secondary));
-      color: white;
+      background: transparent;
+      color: var(--nc-text-primary);
+      border-bottom: 1px solid var(--nc-rule);
       padding: 0.875rem 1rem;
       flex-shrink: 0;
     }
@@ -117,8 +118,10 @@
       min-width: 0;
     }
     .nc-title {
-      font-weight: 700;
-      font-size: 1rem;
+      font-family: "Fraunces", "Iowan Old Style", Georgia, serif;
+      font-weight: 400;
+      font-size: 1.125rem;
+      letter-spacing: -0.01em;
       margin: 0;
     }
     .nc-status {
@@ -141,8 +144,10 @@
       background-color: #f87171;
     }
     .nc-status-text {
-      font-size: 0.75rem;
-      color: var(--nc-text-secondary);
+      font: 500 0.6875rem "Geist Mono", ui-monospace, Menlo, monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--nc-text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -150,9 +155,9 @@
     .nc-close-btn {
       background: transparent;
       border: none;
-      color: white;
+      color: var(--nc-text-secondary);
       padding: 0.5rem;
-      border-radius: 0.5rem;
+      border-radius: 9999px;
       cursor: pointer;
       transition: background-color 0.2s;
       display: flex;
@@ -160,7 +165,7 @@
       justify-content: center;
     }
     .nc-close-btn:hover {
-      background-color: rgba(255, 255, 255, 0.2);
+      background-color: rgba(255, 255, 255, 0.08);
     }
     .nc-messages {
       flex: 1;
@@ -192,13 +197,13 @@
       justify-content: flex-start;
     }
     .nc-msg-system {
-      background-color: rgba(255, 237, 213, 0.4);
-      backdrop-filter: blur(4px);
-      color: #9a3412;
-      font-size: 0.75rem;
-      padding: 0.5rem 0.75rem;
+      background-color: transparent;
+      color: var(--nc-text-muted);
+      font: 500 0.6875rem "Geist Mono", ui-monospace, Menlo, monospace;
+      letter-spacing: 0.06em;
+      padding: 0.375rem 0.75rem;
       border-radius: 9999px;
-      border: 1px solid rgba(253, 186, 116, 0.5);
+      border: 1px solid var(--nc-rule);
     }
     .nc-msg-bubble-wrapper {
       max-width: 85%;
@@ -206,17 +211,18 @@
     .nc-msg-bubble {
       padding: 0.5rem 0.75rem;
       border-radius: 1rem;
-      color: white;
+      color: var(--nc-text-primary);
       font-size: 0.875rem;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
       word-break: break-word;
     }
     .nc-msg-bubble.user {
-      background: linear-gradient(to bottom right, var(--nc-primary), var(--nc-secondary));
+      background: var(--nc-primary);
+      color: var(--nc-secondary);
       border-top-right-radius: 0.125rem;
     }
     .nc-msg-bubble.cs {
-      background: linear-gradient(to bottom right, #9ca3af, #6b7280);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--nc-rule);
       border-top-left-radius: 0.125rem;
     }
     .nc-msg-time {
@@ -230,33 +236,31 @@
     .nc-input-area {
       padding: 0.75rem;
       padding-bottom: max(env(safe-area-inset-bottom), 1.5rem);
-      background: transparent;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: var(--nc-secondary);
+      border-top: 1px solid var(--nc-rule);
       position: sticky;
       bottom: 0;
       z-index: 10;
     }
     .nc-input-wrapper {
-      background: rgba(255, 255, 255, 0.2);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 0.75rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--nc-border-glass);
+      border-radius: 9999px;
       padding: 0.5rem;
       display: flex;
       gap: 0.5rem;
       align-items: center;
     }
     .nc-input-wrapper:focus-within {
-      background: rgba(255, 255, 255, 0.25);
-      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--nc-primary);
     }
     .nc-input-field {
       flex: 1;
       background: transparent;
       border: none;
-      color: white;
+      color: var(--nc-text-primary);
+      font-family: inherit;
       padding: 0.375rem 0.5rem;
       font-size: 0.875rem;
       outline: none;
@@ -265,11 +269,11 @@
       color: var(--nc-text-muted);
     }
     .nc-send-btn {
-      background: linear-gradient(to bottom right, var(--nc-primary), var(--nc-secondary));
-      color: white;
+      background: var(--nc-primary);
+      color: var(--nc-secondary);
       border: none;
       padding: 0.5rem;
-      border-radius: 0.5rem;
+      border-radius: 9999px;
       cursor: pointer;
       display: flex;
       align-items: center;
