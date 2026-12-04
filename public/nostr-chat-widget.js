@@ -50,7 +50,7 @@
       --nc-text-muted: rgba(244, 239, 230, 0.52);
     }
     .nc-root {
-      font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       line-height: 1.5;
       color: var(--nc-text-primary);
     }
@@ -68,21 +68,15 @@
       color: var(--nc-primary);
       border-radius: 9999px;
       padding: 1rem;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.55);
-      transition: transform 0.4s cubic-bezier(.2, .7, .2, 1), box-shadow 0.4s cubic-bezier(.2, .7, .2, 1);
-      transform: scale(1);
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      transition: none;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .nc-launcher-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 0 0 1px var(--nc-primary), 0 22px 44px -16px rgba(0, 0, 0, 0.6);
-    }
-    .nc-launcher-btn:active {
-      transform: scale(0.95);
+      border-color: var(--nc-primary);
     }
     .nc-window-wrapper {
       position: fixed;
@@ -94,7 +88,7 @@
       pointer-events: auto;
       background: var(--nc-bg-glass);
       border: 1px solid var(--nc-border-glass);
-      box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
+      box-shadow: none;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -118,10 +112,10 @@
       min-width: 0;
     }
     .nc-title {
-      font-family: "Fraunces", "Iowan Old Style", Georgia, serif;
-      font-weight: 400;
+      font-family: inherit;
+      font-weight: 700;
       font-size: 1.125rem;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
       margin: 0;
     }
     .nc-status {
@@ -144,7 +138,7 @@
       background-color: #f87171;
     }
     .nc-status-text {
-      font: 500 0.6875rem "Geist Mono", ui-monospace, Menlo, monospace;
+      font: 500 0.6875rem ui-monospace, Menlo, monospace;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--nc-text-muted);
@@ -199,7 +193,7 @@
     .nc-msg-system {
       background-color: transparent;
       color: var(--nc-text-muted);
-      font: 500 0.6875rem "Geist Mono", ui-monospace, Menlo, monospace;
+      font: 500 0.6875rem ui-monospace, Menlo, monospace;
       letter-spacing: 0.06em;
       padding: 0.375rem 0.75rem;
       border-radius: 9999px;

@@ -531,97 +531,61 @@
     }
   }
 
-  /* BTCforPlebs house skin: same paper/ink palette and type as the rest of
-     the site. System fallbacks only, so the saved copy stays dependency-free. */
+  /* BTCforPlebs flat skin: same plain look as the rest of the site.
+     System fonts only, so the saved copy stays dependency-free. */
   :root {
-    --bg: #f4f0e7;
-    --bg-accent: #f4f0e7;
-    --card-bg: #f4f0e7;
-    --card-border: #d8cfbe;
-    --card-shadow: none;
-    --primary: #b54a07;
-    --primary-strong: #8f3a05;
-    --accent: #b54a07;
-    --text-main: #17140f;
-    --text-muted: #5f584d;
-    --muted: #d8cfbe;
-    --success-bg: rgba(44, 122, 75, 0.10);
-    --success-text: #2c7a4b;
-    --danger-bg: rgba(179, 55, 42, 0.10);
-    --danger-text: #b3372a;
-    --radius-lg: 8px;
-    --radius-md: 8px;
-    --radius-sm: 6px;
-    --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --mono-f: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --bg: #ffffff; --bg-accent: #ffffff; --card-bg: #ffffff; --card-border: #d0d0d0; --card-shadow: none;
+    --primary: #0645ad; --primary-strong: #0b0080; --accent: #0645ad;
+    --text-main: #111111; --text-muted: #555555; --muted: #d0d0d0;
+    --success-bg: #e6f4ea; --success-text: #1a7f37; --danger-bg: #fdecea; --danger-text: #c62828;
+    --radius-lg: 0; --radius-md: 0; --radius-sm: 3px;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono-f: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12100d; --bg-accent: #12100d; --card-bg: #12100d; --card-border: #2b2721;
-      --primary: #f0974a; --primary-strong: #f6b27a; --accent: #f0974a;
-      --text-main: #eee8dc; --text-muted: #a39a8c; --muted: #2b2721;
-      --success-text: #6fc28e; --danger-text: #ec6f5c;
+      --bg: #111111; --bg-accent: #111111; --card-bg: #111111; --card-border: #3a3a3a;
+      --primary: #8ab4f8; --primary-strong: #aecbfa; --accent: #8ab4f8;
+      --text-main: #eeeeee; --text-muted: #aaaaaa; --muted: #3a3a3a;
+      --success-bg: #12301b; --success-text: #4cc26b; --danger-bg: #3a1616; --danger-text: #ff6b6b;
     }
   }
-  body { font-family: var(--sans); background: var(--bg); padding: clamp(28px, 6vw, 72px) clamp(18px, 4vw, 48px) 56px; -webkit-font-smoothing: antialiased; }
-  .app { width: min(1080px, 100%); }
+  *, *::before, *::after { box-shadow: none !important; background-image: none !important; animation: none !important; transition: none !important; }
+  body { font: 17px/1.55 var(--sans); background: var(--bg); color: var(--text-main); padding: 16px 16px 40px; }
+  .app { width: min(760px, 100%); }
+  .cards-grid { display: block; }
   .hero, .card {
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--text-main);
-    border-radius: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    padding: 28px 0 8px;
+    background: transparent; border: 0; border-top: 2px solid var(--text-main); border-radius: 0;
+    backdrop-filter: none; -webkit-backdrop-filter: none; padding: 12px 0 8px; margin: 0 0 20px;
   }
-  .hero { padding: 26px 0 40px; }
+  .hero { border-top: 0; padding: 0 0 8px; }
   .hero::after { display: none; }
-  .badge {
-    background: transparent; padding: 0; border-radius: 0;
-    font: 500 12px/1 var(--mono-f); letter-spacing: .14em; color: var(--primary);
-  }
-  .hero h1 {
-    font: 340 clamp(42px, 7vw, 96px)/.95 var(--serif);
-    font-variation-settings: "opsz" 144, "SOFT" 50;
-    letter-spacing: -.035em;
-    margin: 26px 0 24px;
-  }
-  .hero p { font-size: clamp(17px, 1.6vw, 20px); max-width: 36em; }
-  .hero-meta span {
-    background: transparent; border: 1px solid var(--card-border);
-    font: 500 12px var(--mono-f); letter-spacing: .04em;
-  }
-  .card h2 {
-    font: 400 clamp(24px, 2.4vw, 30px)/1.1 var(--serif);
-    letter-spacing: -.02em;
-  }
-  .card h2 .mono { font-size: .8em; }
-  label { font: 500 11.5px var(--mono-f); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
-  input { background: transparent; border: 1px solid var(--card-border); border-radius: 6px; color: var(--text-main); font-family: var(--mono-f); }
-  input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent); }
-  button, #decryptBtn {
-    font-family: var(--sans); font-weight: 500; border-radius: 999px;
-    background: var(--text-main); color: var(--bg); box-shadow: none; border: 1px solid var(--text-main);
-  }
-  #decryptBtn:hover, button:not(:disabled):hover { background: var(--primary); border-color: var(--primary); color: var(--bg); transform: none; }
-  button.secondary { background: transparent; color: var(--text-main); border: 1px solid var(--card-border); }
-  .offline-message { border-radius: 6px; font: 500 12.5px/1.6 var(--mono-f); letter-spacing: .03em; background: var(--danger-bg); border: 1px solid color-mix(in srgb, var(--danger-text) 30%, transparent); color: var(--danger-text); }
-  .action-card.online-disabled::after { border-radius: 0; background: color-mix(in srgb, var(--bg) 45%, transparent); }
-  .guide-list li { background: transparent; border: 0; border-top: 1px solid var(--card-border); border-radius: 0; padding: 18px 0 0; }
-  .guide-list li strong { color: var(--text-main); font-weight: 600; }
+  .badge { background: transparent; padding: 0; border-radius: 0; font: 700 14px var(--sans); color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+  .hero h1 { font: 700 30px/1.25 var(--sans); letter-spacing: 0; margin: 8px 0 8px; }
+  .hero p { font-size: 17px; max-width: none; color: var(--text-muted); }
+  .hero-meta span { background: transparent; border: 1px solid var(--card-border); border-radius: 3px; font: 14px var(--sans); }
+  .card h2 { font: 700 22px/1.25 var(--sans); letter-spacing: 0; }
+  label { font: 700 15px var(--sans); color: var(--text-main); text-transform: none; letter-spacing: 0; }
+  input { background: var(--bg); border: 1px solid var(--text-muted); border-radius: 3px; color: var(--text-main); font-family: var(--mono-f); }
+  input:focus { border-color: var(--primary); outline: 2px solid var(--primary); }
+  button, #decryptBtn { font: 600 16px var(--sans); border-radius: 3px; background: var(--primary); color: var(--bg); border: 1px solid var(--primary); transform: none; }
+  #decryptBtn:hover, button:not(:disabled):hover { text-decoration: underline; transform: none; }
+  button.secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+  .offline-message { border-radius: 0; font: 600 15px/1.5 var(--sans); background: var(--danger-bg); border: 1px solid var(--danger-text); color: var(--danger-text); }
+  .action-card.online-disabled::after { border-radius: 0; background: color-mix(in srgb, var(--bg) 50%, transparent); }
+  .guide-list li { background: transparent; border: 0; border-top: 1px solid var(--card-border); border-radius: 0; padding: 12px 0 0; }
+  .guide-list li strong { color: var(--text-main); font-weight: 700; }
   .guide-list li p, .small-note { color: var(--text-muted); }
-  .status-pill { font: 500 11px var(--mono-f); letter-spacing: .12em; text-transform: uppercase; background: transparent; border: 1px solid var(--card-border); }
-  .pill-muted { background: transparent; border: 1px solid var(--card-border); border-radius: 6px; font-family: var(--mono-f); }
-  .guide-step { background: transparent; border: 1px solid var(--text-main); color: var(--text-main); font: 500 12px var(--mono-f); box-shadow: none; }
-  .resource-list li { background: transparent; border: 0; border-bottom: 1px solid var(--card-border); border-radius: 0; padding-left: 22px; }
+  .status-pill { font: 600 14px var(--sans); text-transform: none; letter-spacing: 0; background: transparent; border: 1px solid var(--card-border); border-radius: 3px; }
+  .pill-muted { background: transparent; border: 1px solid var(--card-border); border-radius: 3px; font-family: var(--mono-f); }
+  .guide-step { background: transparent; border: 1px solid var(--text-main); color: var(--text-main); font: 700 13px var(--sans); }
+  .resource-list li { background: transparent; border: 0; border-bottom: 1px solid var(--card-border); border-radius: 0; padding-left: 0; }
   .resource-list li:hover { background: transparent; transform: none; }
-  .resource-list li::before { background: var(--primary); box-shadow: none; }
-  code, .mono { font-family: var(--mono-f); background: transparent; border: 1px solid var(--card-border); color: var(--text-main); }
-  #result { font-family: var(--mono-f); border-radius: 6px; }
-  a { color: var(--primary); }
-  .footer { font: 400 12px var(--mono-f); color: var(--text-muted); border-top: 1px solid var(--text-main); padding-top: 18px; text-align: left; }
+  .resource-list li::before { display: none; }
+  code, .mono { font-family: var(--mono-f); background: transparent; color: var(--text-main); }
+  #result { font-family: var(--mono-f); border-radius: 0; }
+  a { color: var(--primary); text-decoration: underline; }
+  .footer { font: 14px var(--sans); color: var(--text-muted); border-top: 1px solid var(--card-border); padding-top: 12px; text-align: left; }
 </style>
 </head>
 <body>
