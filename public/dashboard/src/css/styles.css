@@ -2,31 +2,31 @@
            CSS VARIABLES - All colors and values in one place
            ============================================ */
         :root {
-            --primary: #fdad01;
-            --primary-dark: #ff9500;
-            --primary-gradient: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            --primary: #8ab4f8;
+            --primary-dark: #6fa0f0;
+            --primary-gradient: var(--primary);
 
-            --bg-dark: #1a1a2e;
-            --bg-darker: #16213e;
-            --bg-overlay: rgba(30, 30, 40, 0.7);
-            --bg-panel: rgba(25, 25, 35, 0.6);
-            --bg-header: rgba(20, 20, 30, 0.6);
-            --bg-input: rgba(40, 40, 50, 0.6);
+            --bg-dark: #111111;
+            --bg-darker: #111111;
+            --bg-overlay: rgba(24, 24, 24, 0.92);
+            --bg-panel: #1a1a1a;
+            --bg-header: #111111;
+            --bg-input: #1d1d1d;
 
-            --text-primary: #ffffff;
-            --text-secondary: rgba(255, 255, 255, 0.7);
-            --text-dim: rgba(255, 255, 255, 0.45);
-            --text-dimmer: rgba(255, 255, 255, 0.3);
+            --text-primary: #eeeeee;
+            --text-secondary: rgba(238, 238, 238, 0.72);
+            --text-dim: rgba(238, 238, 238, 0.48);
+            --text-dimmer: rgba(238, 238, 238, 0.32);
 
-            --border: rgba(255, 255, 255, 0.08);
-            --border-light: rgba(255, 255, 255, 0.12);
+            --border: #333333;
+            --border-light: #444444;
 
-            --radius: 12px;
-            --radius-lg: 16px;
-            --radius-xl: 20px;
+            --radius: 8px;
+            --radius-lg: 10px;
+            --radius-xl: 12px;
 
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+            --shadow: none;
+            --shadow-lg: none;
         }
 
         /* ============================================
@@ -46,7 +46,7 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: var(--bg-dark);
             color: var(--text-primary);
             height: 100%;
@@ -141,12 +141,12 @@
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s ease;
-            box-shadow: 0 4px 16px rgba(253, 173, 1, 0.3);
+            box-shadow: 0 4px 16px rgba(138, 180, 248, 0.3);
         }
 
         .btn:hover {
             transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(253, 173, 1, 0.4);
+            box-shadow: 0 6px 20px rgba(138, 180, 248, 0.4);
         }
 
         .btn:active {
@@ -217,9 +217,9 @@
 
         input:focus {
             outline: none;
-            border-color: rgba(253, 173, 1, 0.5);
+            border-color: rgba(138, 180, 248, 0.5);
             background: rgba(40, 40, 50, 0.9);
-            box-shadow: 0 0 0 3px rgba(253, 173, 1, 0.1);
+            box-shadow: 0 0 0 3px rgba(138, 180, 248, 0.1);
         }
 
         /* ============================================
@@ -251,7 +251,7 @@
         }
 
         .instructions {
-            background: rgba(253, 173, 1, 0.1);
+            background: rgba(138, 180, 248, 0.1);
             border-left: 4px solid var(--primary);
             padding: 15px;
             margin: 20px 0;
@@ -369,7 +369,7 @@
             justify-content: center;
             font-size: 20px;
             transition: transform 0.2s, background 0.2s;
-            box-shadow: 0 2px 8px rgba(253, 173, 1, 0.3);
+            box-shadow: 0 2px 8px rgba(138, 180, 248, 0.3);
         }
 
         .new-chat-btn:hover {
@@ -431,7 +431,7 @@
         }
 
         .conversation-item.active {
-            background: rgba(253, 173, 1, 0.08);
+            background: rgba(138, 180, 248, 0.08);
         }
 
         .conversation-item.active::before {
@@ -567,7 +567,7 @@
         .npub {
             font-size: 11px;
             color: var(--text-dimmer);
-            font-family: 'SF Mono', Monaco, monospace;
+            font-family: ui-monospace, 'SF Mono', Monaco, monospace;
         }
 
         @media (min-width: 768px) {
@@ -642,7 +642,7 @@
         .message.received {
             background: var(--primary-gradient);
             color: #000;
-            box-shadow: 0 4px 20px rgba(253, 173, 1, 0.25);
+            box-shadow: 0 4px 20px rgba(138, 180, 248, 0.25);
             font-weight: 500;
             align-self: flex-start;
         }
@@ -864,8 +864,8 @@
 
         /* PWA Install Banner */
         .pwa-install-banner {
-            background: linear-gradient(135deg, rgba(253, 173, 1, 0.15) 0%, rgba(255, 149, 0, 0.15) 100%);
-            border: 1px solid rgba(253, 173, 1, 0.3);
+            background: linear-gradient(135deg, rgba(138, 180, 248, 0.15) 0%, rgba(138, 180, 248, 0.15) 100%);
+            border: 1px solid rgba(138, 180, 248, 0.3);
             border-radius: var(--radius-lg);
             padding: 24px;
             margin: 0 0 24px 0;
@@ -910,3 +910,13 @@
             margin: 8px 0;
             font-size: 14px;
         }
+
+/* ============================================
+   BTCforPlebs flat skin (matches /css/site.css dark mode)
+   ============================================ */
+h1, h2, h3, .login-section h2 { font-family: inherit; font-weight: 700; letter-spacing: 0; }
+.btn, button { font-family: inherit; }
+.btn { color: #111111; font-weight: 600; border-radius: 4px; box-shadow: none; }
+.btn:hover { box-shadow: none; filter: none; text-decoration: underline; }
+* { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; background-image: none !important; }
+::selection { background: var(--primary); color: #111111; }

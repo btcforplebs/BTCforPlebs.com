@@ -331,8 +331,8 @@ export function highlightSelectedConversation() {
     const items = document.querySelectorAll('.conversation-item');
     items.forEach((item, index) => {
         if (index === state.selectedConversationIndex) {
-            item.style.background = 'rgba(253, 173, 1, 0.15)';
-            item.style.outline = '2px solid rgba(253, 173, 1, 0.5)';
+            item.style.background = 'rgba(138, 180, 248, 0.15)';
+            item.style.outline = '2px solid rgba(138, 180, 248, 0.5)';
             item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         } else if (!item.classList.contains('active')) {
             item.style.background = '';

@@ -1,5 +1,4 @@
 // Home page live bits, all checked by the visitor's browser (no backend).
-// Replaces the old :5252 link-status server.
 
 const TIMEOUT_MS = 6000;
 
@@ -9,9 +8,9 @@ function setStatus(el, ok, text) {
   el.querySelector('.st-text').textContent = text;
 }
 
-// data-nip11="https://host": a real NIP-11 read. Every host listed sends
-// access-control-allow-origin: *, so a dead origin (Cloudflare 502/530)
-// shows as down instead of looking "reachable".
+// data-nip11="https://host": a real NIP-11 read. Every service listed sends
+// access-control-allow-origin: *, so an error page shows as down instead
+// of looking "reachable".
 // data-nip05="/.well-known/nostr.json": must parse and contain names.
 async function check(el) {
   try {

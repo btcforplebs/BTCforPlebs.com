@@ -64,5 +64,5 @@ app.use(
 
 // Start the server
 app.listen(PORT, () => {
-  console.log(`🚀 Server running at http://127.0.0.1:${PORT}`);
+  console.log(`Listening on port ${PORT}`);
 });
