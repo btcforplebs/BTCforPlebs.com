@@ -1,35 +1,18 @@
-# BTCforPlebs.com Link Status Server
+# BTCforPlebs.com
 
-This server checks the status of various BTCforPlebs services and provides a JSON API endpoint.
+The BTCforPlebs website: our services, the apps we're building, browser tools and plain-language guides.
 
-## Setup
+## Run it locally
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+npm start
+```
 
-2. Start the server:
-   ```bash
-   npm start
-   ```
+Then open the address it prints.
 
-The server will start on port 5252 by default. You can change this by setting the PORT environment variable.
+## What's here
 
-## API Endpoints
-
-- GET `/api/link-status` - Returns the status of all monitored services
-
-## Configuration
-
-Edit `config.js` to modify:
-- Port number
-- Allowed CORS origins
-- Add or remove monitored URLs
-
-## Development
-
-The server uses:
-- Express.js for the API server
-- node-fetch for making HTTP requests
-- CORS enabled for specified origins
+- `public/` holds the site. Every page is plain HTML and CSS.
+- Service status on the home page is checked by the visitor's browser (`public/assets/js/status.js`). There is no status backend.
+- `server.js` serves `public/`, including `/.well-known/nostr.json` for NIP-05 names.
