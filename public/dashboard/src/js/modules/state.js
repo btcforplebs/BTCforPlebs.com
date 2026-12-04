@@ -8,10 +8,7 @@ export class AppState {
         this.nip46Connection = null;
         this.currentRelays = this.loadRelays() || [
             'wss://relay.primal.net',
-            'wss://relay.btcforplebs.com',
-            'wss://relay.damus.io',
-            'wss://nos.lol',
-            'wss://relay.0xchat.com'
+            'wss://relay.btcforplebs.com'
         ];
         this.subscriptions = [];
         this.conversations = new Map();
