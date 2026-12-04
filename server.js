@@ -40,10 +40,20 @@ app.get('/nostr-chat-widget.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'nostr-chat-widget.js'));
 });
 
-// Proxy endpoint removed
-
-
-// ... previous middleware ...
+// Old URLs that moved in the 2026-12 redesign (keep links and search results working)
+const moved = {
+  '/mint': '/learn-cashu/',
+  '/mint/': '/learn-cashu/',
+  '/learn-bitcoin/nodes': '/learn-bitcoin/#nodes',
+  '/learn-bitcoin/nodes.html': '/learn-bitcoin/#nodes',
+  '/learn-bitcoin/wallets': '/learn-bitcoin/#wallets',
+  '/learn-bitcoin/wallets.html': '/learn-bitcoin/#wallets',
+};
+app.use((req, res, next) => {
+  const to = moved[req.path];
+  if (to) return res.redirect(301, to);
+  next();
+});
 
 // Serve static files from /public, including dot‑folders such as .well-known
 app.use(

@@ -1,113 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <title>Learn Nostr</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learn Nostr · BTCforPlebs</title>
+  <meta name="description" content="Nostr explained: relays, clients, keys and signers, with the BTCforPlebs relay.">
   <meta property="og:image" content="/images/thumb.jpeg">
-  <meta property="og:url" content="https://btcforplebs.com">
-  <meta name="twitter:card" content="summary_large_image">
-
-  <!-- favicon -->
   <link rel="icon" href="/images/favicon.png" type="image/png">
-
-  <!-- scripts -->
-  <script src="/assets/js/scripts.js" defer></script>
-
-  <link rel="stylesheet" href="/assets/css/main.css">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
-
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/site.css">
 </head>
-
-<body>
-
-  <!-- Bitcoin Price Banner -->
-  <div id="btc-price-banner">This page is under construction</div>
-
-  <div class="container">
-    <div class="logo-container">
-      <a href="/">
-        <img src="/images/btcforplebs_logo.gif" alt="Home" class="header-logo">
-      </a>
-    </div>
-
-    <h1>Learn About Nostr</h1>
-    <p>Nostr is a decentralized, censorship-resistant protocol for communication. Learn more about its potential by
-      watching the video below.</p>
-    <h2>What is Nostr and Why Should You Care?</h2>
-
-    <div class="video-container">
-      <video controls playsinline width="100%" height="auto"
-        poster="https://img.youtube.com/vi/8aZkg3OQc5c/maxresdefault.jpg">
-        <source src="https://v.nostr.build/voby1u385n0ZwAbp.mp4" type="video/mp4">
-        Your browser does not support the video tag.
-      </video>
-    </div>
-
-    <h2>Nostr Tools & Resources</h2>
-    <p>Explore the ecosystem of Nostr apps and tools available on BTCforPlebs:</p>
-
-    <h3>Relay</h3>
-    <ul>
-      <li><a href="/relay" target="_blank"><strong>BTCforPlebs Relay</strong></a> – A reliable WebSocket relay for your
-        Nostr clients. Connect at <code>wss://relay.btcforplebs.com</code>.</li>
-    </ul>
-
-    <h3>Tools</h3>
-    <ul>
-      <li><a href="https://nsec.btcforplebs.com" target="_blank"><strong>Nsec Bunker</strong></a> – A remote signer that
-        keeps your private keys safe while allowing you to use Nostr apps.</li>
-      <li><a href="https://ncryptdesec.btcforplebs.com" target="_blank"><strong>NcryptDEsec</strong></a> – A tool for
-        encrypting and decrypting Nostr keys using the NIP-49 standard.</li>
-    </ul>
-
-    <h3>Clients</h3>
-    <ul>
-      <li><a href="https://nostrudel.btcforplebs.com" target="_blank"><strong>Nostrudel</strong></a> – A feature-rich
-        web client for Nostr, offering a comprehensive social media experience.</li>
-      <li><a href="https://coracle.btcforplebs.com" target="_blank"><strong>Coracle</strong></a> – A lightweight and
-        highly customizable Nostr web client.</li>
-      <li><a href="https://jumble.btcforplebs.com" target="_blank"><strong>Jumble</strong></a> – A unique Nostr client
-        focused on specific user interactions.</li>
-      <li><a href="https://fevela.btcforplebs.com" target="_blank"><strong>Fevela</strong></a> – A social client
-        designed for ease of use and community engagement.</li>
-    </ul>
-
-    <h3>Community</h3>
-    <ul>
-      <li><a href="https://flotilla.btcforplebs.com/" target="_blank"><strong>Flotilla</strong></a> – A
-        community-focused platform built on Nostr for group discussions and collaboration.</li>
-    </ul>
-
-    <h3>Storage</h3>
-    <ul>
-      <li><a href="https://bloom.btcforplebs.com" target="_blank"><strong>Bloom</strong></a> – A decentralized storage
-        solution replacing Google Drive, powered by Blossom servers.</li>
-    </ul>
-
-    <a href="/index.html" class="button">Home</a>
-
+<body id="top">
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/">BTC<b>for</b>Plebs</a>
+    <nav><a href="/learn-bitcoin/">bitcoin</a><a href="/learn-cashu/">cashu</a><a href="/learn-nostr/" aria-current="page">nostr</a><a href="/relay/">relay</a><a href="/bitcoin-and-the-bible/">bible</a></nav>
+  </header>
+<article>
+  <div class="page-head">
+    <h1>Learn Nostr</h1>
+    <p>Nostr is an open, censorship-resistant protocol for posting and messaging. You own a key instead of an account, and your notes live on relays you choose.</p>
+    <nav class="toc"><a href="#what">what it is</a><a href="#relays">relays</a><a href="#clients">clients</a><a href="#keys">keys &amp; signers</a><a href="#more">more apps</a></nav>
   </div>
-  <script src="/nostr-chat-widget.js"
-    data-nostr-pubkey="75462f4dece4fbde54a535cfa09eb0d329bda090a9c2f9ed6b5f9d1d2fb6c15b"
-    data-brand-name="Chat with BTCforPlebs" data-color="#fdad01" data-color-secondary="#222222">
-    </script>
 
-  <div id="footer"></div>
+  <section id="what">
+    <h2>What is Nostr, and why care?</h2>
+    <div class="video"><video controls playsinline preload="none" poster="https://img.youtube.com/vi/8aZkg3OQc5c/maxresdefault.jpg"><source src="https://v.nostr.build/voby1u385n0ZwAbp.mp4" type="video/mp4"></video></div>
+  </section>
 
-  <a href="#top" title="Back to Top">🔝</a>
-  <script>
-    // --- 2. Dropdown navigation ---------------------------------------------
-    window.navigateToSection = function (select) {
-      const sectionId = select.value;
-      if (sectionId) {
-        const section = document.getElementById(sectionId);
-        if (section) {
-          section.scrollIntoView({ behavior: 'smooth' });
-        }
-      }
-    };</script>
+  <section id="relays">
+    <h2>Relays</h2>
+    <ul>
+      <li><a href="/relay/"><strong>BTCforPlebs relay</strong></a>: an open public relay. Add <code>wss://relay.btcforplebs.com</code> in any Nostr client.</li>
+      <li><a href="https://nostrvault.app"><strong>Nostr Vault</strong></a>: turns your own phone or computer into your relay, so your notes, DMs and media live with you.</li>
+    </ul>
+  </section>
+
+  <section id="clients">
+    <h2>Clients</h2>
+    <p>Same key, any app. Try a few; they all read the same notes.</p>
+    <ul>
+      <li><a href="https://nostrudel.ninja"><strong>noStrudel</strong></a>: a feature-rich web client, a Swiss Army knife for Nostr.</li>
+      <li><a href="https://coracle.social"><strong>Coracle</strong></a>: a lightweight, highly customizable web client.</li>
+      <li><a href="https://jumble.social"><strong>Jumble</strong></a>: browse Nostr relay by relay.</li>
+      <li><a href="https://fevela.me"><strong>Fevela</strong></a>: a social client built for ease of use.</li>
+      <li><a href="https://app.flotilla.social"><strong>Flotilla</strong></a>: community spaces and group chat on Nostr.</li>
+      <li><a href="https://mynostrspace.com"><strong>MyNostrSpace</strong></a>: the 2005 profile page, on Nostr.</li>
+    </ul>
+  </section>
+
+  <section id="keys">
+    <h2>Keys &amp; signers</h2>
+    <ul>
+      <li><a href="https://github.com/greenart7c3/Amber"><strong>Amber</strong></a>: an Android remote signer (NIP-46/NIP-55) that keeps your key off the apps you log in to.</li>
+      <li><a href="/nip49-decrypt/"><strong>NIP-49 decrypt</strong></a>: turn an encrypted <code>ncryptsec</code> back into your key, offline, in your browser.</li>
+      <li><a href="/dashboard/"><strong>DM dashboard</strong></a>: read and answer DMs through a remote signer.</li>
+    </ul>
+  </section>
+
+  <section id="more">
+    <h2>More apps</h2>
+    <p><a href="https://nostrapps.com">nostrapps.com</a> keeps a directory of Nostr apps.</p>
+  </section>
+</article>
+  <footer class="foot">
+    <span class="studio"><a href="/">BTCforPlebs</a> · studio work → <a href="https://logemedia.com">logemedia.com</a></span>
+    <span><a href="https://njump.me/npub1w4rz7n0vunaau499xh86p84s6v5mmgys48p0nmttt7w36takc9dsf4382j">nostr</a><a href="https://github.com/btcforplebs">github</a><a href="https://youtube.com/@btcforplebs">youtube</a><a href="https://twitch.tv/btcforplebs">twitch</a><a href="https://x.com/btcforplebs">x</a><a href="#top">top ↑</a></span>
+    <span class="donate">Run on bitcoin donations, from a pleb like you. On-chain: <code>bc1qcx7zwjgjzqm32yd4lhu2upnm06jqutl6w8yruq</code></span>
+  </footer>
+  <p class="fine">Nothing here is financial advice. Do your own research. Stack sats, hold your keys.</p>
+</div>
+<script src="/nostr-chat-widget.js"
+  data-nostr-pubkey="75462f4dece4fbde54a535cfa09eb0d329bda090a9c2f9ed6b5f9d1d2fb6c15b"
+  data-brand-name="Chat with BTCforPlebs"
+  data-color="#f7931a"
+  data-color-secondary="#14110e"></script>
 </body>
-
 </html>
