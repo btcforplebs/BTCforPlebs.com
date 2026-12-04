@@ -15,4 +15,4 @@ COPY . .
 EXPOSE 9000
 
 # Default command to start your site
-CMD ["npm", "run", "both"]
+CMD ["npm", "start"]

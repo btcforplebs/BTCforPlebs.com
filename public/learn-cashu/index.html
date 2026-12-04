@@ -1,113 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cashu – BTCforPlebs</title>
-    <meta name="description"
-        content="Cashu is a Bitcoin third‑layer Chaumian ecash protocol. This guide covers how it works, its privacy features, and how to get started with app walkthroughs.">
-    <link rel="icon" href="/images/favicon.png" type="image/png">
-    <link rel="stylesheet" href="/assets/css/main.css">
-    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learn Cashu · BTCforPlebs</title>
+  <meta name="description" content="Cashu ecash on bitcoin: how it works, its privacy, the trust trade-off, and wallets to try.">
+  <meta property="og:image" content="/images/thumb.jpeg">
+  <link rel="icon" href="/images/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/site.css">
 </head>
+<body id="top">
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/">BTC<b>for</b>Plebs</a>
+    <nav><a href="/learn-bitcoin/">bitcoin</a><a href="/learn-cashu/" aria-current="page">cashu</a><a href="/learn-nostr/">nostr</a><a href="/relay/">relay</a><a href="/bitcoin-and-the-bible/">bible</a></nav>
+  </header>
+<article>
+  <div class="page-head">
+    <h1>Learn Cashu</h1>
+    <p>Cashu is Chaumian ecash for bitcoin: private, instant bearer tokens backed by sats held at a mint, and moved in and out over Lightning.</p>
+    <nav class="toc"><a href="#what">what it is</a><a href="#privacy">privacy</a><a href="#trust">trust</a><a href="#apps">wallets</a><a href="#start">getting started</a></nav>
+  </div>
 
-<body>
-    <!-- Bitcoin Price Banner -->
-    <div id="btc-price-banner">This page is under construction</div>
+  <section id="what">
+    <h2>What is Cashu?</h2>
+    <p>You pay a Lightning invoice to a mint, and the mint gives you ecash tokens worth the same number of sats. Tokens are bearer notes: whoever holds them can spend them, and you can send them as a piece of text, a QR code or over Nostr. When you want sats back out, the mint pays a Lightning invoice for you and retires the tokens.</p>
+  </section>
 
-    <div class="logo-container">
-        <a href="/" class="prefetch">
-            <img src="/images/btcforplebs_logo.gif" alt="Home" class="header-logo">
-        </a>
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <p>Cashu uses blind signatures (David Chaum's idea, from the 1980s). The mint signs your tokens without seeing them, so when a token comes back to be spent, the mint can't tell who it issued it to or link the payment to the deposit. Payments between Cashu users never touch the blockchain at all.</p>
+  </section>
+
+  <section id="trust">
+    <h2>Trust</h2>
+    <p>The mint holds the real bitcoin. That makes ecash custodial: a mint can run off with the sats or go offline. Use mints you trust, keep amounts small, and spread them across more than one mint. Think of it as cash in your pocket, not your savings.</p>
+  </section>
+
+  <section id="apps">
+    <h2>Wallets</h2>
+    <div class="btns">
+      <a class="btn" href="https://wallet.cashu.me">Cashu.me (web)</a>
+      <a class="btn" href="https://www.nutstash.app">Nutstash (web)</a>
+      <a class="btn" href="https://macadamia.cash">Macadamia (iOS)</a>
+      <a class="btn" href="https://minibits.cash">Minibits (Android &amp; iOS)</a>
     </div>
-    <div class="container">
-        <h1>Cashu – Chaumian Ecash on Bitcoin</h1>
-        <p>Cashu is a lightweight, privacy‑preserving ecash system that runs on top of the Lightning Network and settles
-            on‑chain. It uses zero‑knowledge proofs to hide the value of a transfer while remaining fully traceable when
-            required.</p>
+  </section>
 
-        <!-- Dropdown navigation, similar to learn‑bitcoin -->
-        <div class="dropdown">
-            <select onchange="navigateToSection(this)">
-                <option value="">Select a topic</option>
-                <option value="what-is-cashu">What is Cashu?</option>
-                <option value="privacy">Privacy &amp; Zero‑Knowledge</option>
-                <option value="technology">Underlying Technology</option>
-                <option value="apps">Cashu Apps</option>
-                <option value="getting-started">Getting Started</option>
-            </select>
-        </div>
-
-        <!-- Sections -->
-        <section id="what-is-cashu">
-            <h2>What is Cashu?</h2>
-            <p>Cashu is an ecash protocol that allows you to mint, transfer, and spend sats without revealing
-                the amount or the sender/receiver in public transactions. It leverages the Lightning Network for instant
-                settlement on nodes. Think of it as a
-                privacy‑preserving bearer instrument that can be minted and redeemed across on the Lightning network.
-            </p>
-        </section>
-
-        <section id="privacy">
-            <h2>Privacy &amp; Zero‑Knowledge</h2>
-            <p>At the core of Cashu is a zero‑knowledge range proof that proves the value of a note without exposing it.
-                This means you can pay for goods or services with a Cashu note and the recipient can verify that the
-                note contains sufficient value, while the transaction remains private on‑chain.</p>
-        </section>
-
-        <section id="technology">
-            <h2>Underlying Technology</h2>
-            <p>Cashu uses a set of “notes” minted by a mint and signed with a unique key. Each note contains an amount
-                and a unique identifier that the mint keeps encrypted. Transfers are executed with the Lightning
-                Network, and does require a mint to mint notes and therefore requires some level of trust in the mint.
-            </p>
-        </section>
-
-        <section id="apps">
-            <h2>Cashu Apps</h2>
-            <p>Several wallet applications support Cashu. Below are quick links to some popular ones:</p>
-            <div class="button-container">
-                <a href="https://cashu.btcforplebs.com" class="button" target="_blank" class="prefetch">Cashu Wallet Web
-                    App</a>
-                <a href="https://nutstash.btcforplebs.com" class="button" target="_blank" class="prefetch">Nutstash
-                    Wallet Web App</a>
-                <a href="https://macadamia.cash" class="button" target="_blank" class="prefetch">Macadamia (iOS App)</a>
-                <a href="https://minibits.cash" class="button" target="_blank" class="prefetch">Minibits (Android & iOS
-                    App)</a>
-            </div>
-        </section>
-
-        <section id="getting-started">
-            <h2>Getting Started</h2>
-            <p>To begin using Cashu, you’ll need a Lightning‑ready wallet that supports the protocol. Most of the
-                wallets listed above have a <code>Cashu</code> switch or integration. Once installed, create a new Cashu
-                account, mint a few notes, and start experimenting.</p>
-        </section>
-
-
-        <div class="social-icons">
-            <a href="https://github.com/cashu" target="_blank" class="prefetch"><i class="fa-brands fa-github"></i></a>
-            <a href="https://twitter.com/CashuProtocol" target="_blank" class="prefetch"><i
-                    class="fa-brands fa-twitter"></i></a>
-        </div>
-
-        <div class="last-update">
-            <small id="last-updated-text"></small>
-        </div>
-    </div>
-    <div id="footer"></div>
-    <script src="/nostr-chat-widget.js"
-        data-nostr-pubkey="75462f4dece4fbde54a535cfa09eb0d329bda090a9c2f9ed6b5f9d1d2fb6c15b"
-        data-brand-name="Chat with BTCforPlebs" data-color="#fdad01" data-color-secondary="#222222">
-        </script>
-    <a href="#top" title="Back to Top">🔝</a>
-    <script>function navigateToSection(select) {
-            const sectionId = select.value;
-            if (sectionId) {
-                document.getElementById(sectionId).scrollIntoView({ behavior: 'smooth' });
-            }
-        }</script>
-
+  <section id="start">
+    <h2>Getting started</h2>
+    <p>Open one of the wallets above, pick a mint, and fund it with a small Lightning payment. Send a token to a friend, receive one back, then melt a little out to your Lightning wallet so you've seen the whole loop. More at <a href="https://cashu.space">cashu.space</a> and <a href="https://github.com/cashubtc">github.com/cashubtc</a>.</p>
+  </section>
+</article>
+  <footer class="foot">
+    <span class="studio"><a href="/">BTCforPlebs</a> · studio work → <a href="https://logemedia.com">logemedia.com</a></span>
+    <span><a href="https://njump.me/npub1w4rz7n0vunaau499xh86p84s6v5mmgys48p0nmttt7w36takc9dsf4382j">nostr</a><a href="https://github.com/btcforplebs">github</a><a href="https://youtube.com/@btcforplebs">youtube</a><a href="https://twitch.tv/btcforplebs">twitch</a><a href="https://x.com/btcforplebs">x</a><a href="#top">top ↑</a></span>
+    <span class="donate">Run on bitcoin donations, from a pleb like you. On-chain: <code>bc1qcx7zwjgjzqm32yd4lhu2upnm06jqutl6w8yruq</code></span>
+  </footer>
+  <p class="fine">Nothing here is financial advice. Do your own research. Stack sats, hold your keys.</p>
+</div>
+<script src="/nostr-chat-widget.js"
+  data-nostr-pubkey="75462f4dece4fbde54a535cfa09eb0d329bda090a9c2f9ed6b5f9d1d2fb6c15b"
+  data-brand-name="Chat with BTCforPlebs"
+  data-color="#f7931a"
+  data-color-secondary="#14110e"></script>
+</body>
 </html>
