@@ -8,8 +8,8 @@
 <title>Primal worm tracker — BTCforPlebs</title>
 <link rel="icon" href="/images/favicon.png" type="image/png">
 <link rel="stylesheet" href="/css/site.css">
-<link rel="stylesheet" href="/primal-worm/worm.css?v=2">
-<script src="/primal-worm/worm.js?v=3" defer></script>
+<link rel="stylesheet" href="/primal-worm/worm.css?v=4">
+<script src="/primal-worm/worm.js?v=4" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -19,6 +19,7 @@
   <div class="page-head">
     <h1>Primal worm tracker</h1>
     <p>A note worm has been spreading on Nostr since 9 Dec 2026. It posts as <code>gm x5…</code> with a <code>javascript:</code> payload. If you open one in the primal.net web app while signed in, it can read your key and wallet connection, then reposts itself from your account. Every account below is a victim, not the attacker.</p>
+    <p class="fix"><b>Primal's fix:</b> Primal says the fix is live in production as v3.0.133 (announced 10 Dec 2026, 11:53 UTC). It allows only http(s) links and embeds from the services' own hosts. Reload any open Primal tabs. Source: <a href="https://github.com/PrimalHQ/primal-web-app/issues/253#issuecomment-7585067806" rel="noopener noreferrer">Primal's comment on issue #253</a> and <a href="https://github.com/PrimalHQ/primal-web-app/commit/2a5d8935ab" rel="noopener noreferrer">the fix commit</a>. <span id="sincefix"></span></p>
     <p class="note">Background: <a href="https://github.com/PrimalHQ/primal-web-app/issues/253" rel="noopener noreferrer">PrimalHQ/primal-web-app issue #253</a>.</p>
   </div>
 
@@ -48,6 +49,7 @@
 
   <section>
     <h2>New infections per hour (UTC)</h2>
+    <p class="note">The dashed line marks when Primal announced the fix.</p>
     <div id="chart" class="chart" role="img" aria-label="New infections per hour"></div>
   </section>
 

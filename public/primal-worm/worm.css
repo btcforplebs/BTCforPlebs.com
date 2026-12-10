@@ -19,3 +19,6 @@
 .affected li { margin: 6px 0; }
 .affected ul { padding-left: 20px; margin: 4px 0; }
 #q { width: 100%; max-width: 420px; font: 16px var(--sans); padding: 6px 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); margin-top: 4px; }
+.fix { padding: 8px 12px; border: 1px solid var(--ok); background: var(--box); }
+.chart .fixline { stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5 4; }
+.chart text.fixlabel { fill: var(--ok); }

@@ -6,6 +6,8 @@
 (() => {
   const START = Date.UTC(2026, 11, 9, 12, 0, 0) / 1000; // worm first seen 12:53Z
   const REFRESH_MS = 60 * 1000;
+  // Primal's announcement that v3.0.133 is live (issue #253 comment 7585067806).
+  const FIX_AT = Date.UTC(2026, 11, 10, 11, 53, 29) / 1000;
 
   // Main source: relay.primal.net, where the worm mostly lives. Its kind-1
   // stream is paged back every minute (about 45k notes an hour, so a full
@@ -277,6 +279,9 @@
     }
     $('list').replaceChildren(frag);
     $('count').textContent = String(victims.size);
+    let after = 0;
+    for (const v of victims.values()) if (v.first >= FIX_AT) after++;
+    $('sincefix').textContent = `Accounts first seen after the fix: ${after}.`;
     $('shown').textContent = q ? `Showing ${rows.length} of ${victims.size}.` : '';
   }
 
@@ -321,6 +326,11 @@
         add('text', { x: x + bw / 2, y: H - B + 16, 'text-anchor': 'middle' }, label);
       }
     });
+    const fx = L + (FIX_AT / 3600 - h0) * bw;
+    if (fx >= L && fx <= W) {
+      add('line', { class: 'fixline', x1: fx, y1: T, x2: fx, y2: H - B });
+      add('text', { class: 'fixlabel', x: fx - 4, y: T + 10, 'text-anchor': 'end' }, 'fix live');
+    }
     $('chart').replaceChildren(svg);
   }
 
