@@ -19,7 +19,11 @@
   const SCAN = ['wss://relay.damus.io', 'wss://nos.lol'];
   const BACKFILL = [PRIMAL, ...SCAN];
   // Profile (kind 0) relays.
-  const PROFILE = ['wss://purplepag.es', 'wss://user.kindpag.es', 'wss://relay.primal.net', 'wss://relay.damus.io'];
+  const PROFILE = ['wss://purplepag.es', 'wss://relay.primal.net'];
+  // Profiles are cached in localStorage for an hour, so a reload or a
+  // refresh only asks relays for authors we have not seen recently.
+  const NAME_TTL_MS = 60 * 60 * 1000;
+  const NAME_KEY = 'primal-worm.names.v1';
 
   const victims = new Map(); // pubkey -> { first: unix seconds }
   const names = new Map();   // pubkey -> { name, at }
@@ -138,6 +142,29 @@
   }
 
   const asked = new Set();
+  function loadNames() {
+    let data;
+    try { data = JSON.parse(localStorage.getItem(NAME_KEY) || '{}'); } catch (_) { return; }
+    if (!data || typeof data !== 'object') return;
+    const now = Date.now();
+    for (const [pk, n] of Object.entries(data)) {
+      if (!HEX64.test(pk) || !n || typeof n !== 'object' || typeof n.t !== 'number' || now - n.t > NAME_TTL_MS) continue;
+      const str = (v, max) => (typeof v === 'string' ? cleanText(v, max) : '');
+      names.set(pk, { name: str(n.name, 48), display: str(n.display, 48), nip05: str(n.nip05, 64), at: typeof n.at === 'number' ? n.at : 0, t: n.t });
+      asked.add(pk);
+    }
+  }
+  function saveNames() {
+    const now = Date.now();
+    const out = {};
+    for (const [pk, n] of names) if (now - n.t <= NAME_TTL_MS) out[pk] = n;
+    try { localStorage.setItem(NAME_KEY, JSON.stringify(out)); } catch (_) {}
+  }
+  // Re-ask relays for profiles whose cache entry has expired.
+  function expireNames() {
+    const now = Date.now();
+    for (const [pk, n] of names) if (now - n.t > NAME_TTL_MS) asked.delete(pk);
+  }
   let profilesBusy = false;
   let profileTimer = null;
   function scheduleProfiles() {
@@ -152,12 +179,14 @@
   async function profiles() {
     const todo = [...victims.keys()].filter((pk) => !asked.has(pk));
     todo.forEach((pk) => asked.add(pk));
-    for (const group of chunks(todo, 100)) {
+    if (!todo.length) return;
+    const fetchedAt = Date.now();
+    for (const group of chunks(todo, 500)) {
       await Promise.all(PROFILE.map(async (url) => {
         for (const ev of await query(url, { kinds: [0], authors: group })) {
           if (!ev || ev.kind !== 0 || typeof ev.content !== 'string' || !victims.has(ev.pubkey)) continue;
           const prev = names.get(ev.pubkey);
-          if (prev && prev.at >= ev.created_at) continue;
+          if (prev && prev.at >= ev.created_at) { prev.t = fetchedAt; continue; }
           let meta;
           try { meta = JSON.parse(ev.content); } catch (_) { continue; }
           if (!meta || typeof meta !== 'object') continue;
@@ -167,11 +196,15 @@
             display: pick(meta.display_name) || pick(meta.displayName),
             nip05: typeof meta.nip05 === 'string' ? cleanText(meta.nip05.replace(/^_@/, ''), 64) : '',
             at: ev.created_at,
+            t: fetchedAt,
           });
           scheduleRender();
         }
       }));
     }
+    // Authors with no profile are cached as empty too, so we don't re-ask every minute.
+    for (const pk of todo) if (!names.has(pk)) names.set(pk, { name: '', display: '', nip05: '', at: 0, t: fetchedAt });
+    saveNames();
   }
 
   // Strip control, zero-width and bidi-override characters, then truncate.
@@ -302,6 +335,8 @@
     if (running) return;
     running = true;
     const now = Math.floor(Date.now() / 1000);
+    expireNames();
+    scheduleProfiles();
     $('status').textContent = 'Checking relays…';
     try {
       const searchSince = Math.max(START, lastSearch - 900);
@@ -327,6 +362,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('relays').textContent = [...new Set([PRIMAL, ...SEARCH, ...SCAN, ...PROFILE])].join(' ');
     $('q').addEventListener('input', renderList);
+    loadNames();
     render();
     refresh();
     setInterval(refresh, REFRESH_MS);
