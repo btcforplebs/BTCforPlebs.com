@@ -7,16 +7,25 @@
   const START = Date.UTC(2026, 11, 9, 12, 0, 0) / 1000; // worm first seen 12:53Z
   const REFRESH_MS = 60 * 1000;
 
-  // NIP-50 search relays: find worm notes by text.
-  const SEARCH = ['wss://relay.ditto.pub', 'wss://search.nos.today', 'wss://relay.nostr.band', 'wss://nostr.wine'];
-  // Big relays without search: scan recent kind 1, and backfill known victims.
-  const SCAN = ['wss://relay.primal.net', 'wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.snort.social', 'wss://nostr.mom'];
+  // Main source: relay.primal.net, where the worm mostly lives. Its kind-1
+  // stream is paged back every minute (about 45k notes an hour, so a full
+  // history scan is out of reach in a browser).
+  const PRIMAL = 'wss://relay.primal.net';
+  const PRIMAL_PAGES_FIRST = 60; // first load: roughly the last 30-40 minutes
+  const PRIMAL_PAGES_MAX = 20;   // later refreshes: the last minute or two
+  // History: NIP-50 search finds older worm notes by text.
+  const SEARCH = ['wss://relay.ditto.pub', 'wss://search.nos.today'];
+  // A couple of other big relays: recent kind 1, plus backfill of known victims.
+  const SCAN = ['wss://relay.damus.io', 'wss://nos.lol'];
+  const BACKFILL = [PRIMAL, ...SCAN];
   // Profile (kind 0) relays.
   const PROFILE = ['wss://purplepag.es', 'wss://user.kindpag.es', 'wss://relay.primal.net', 'wss://relay.damus.io'];
 
   const victims = new Map(); // pubkey -> { first: unix seconds }
   const names = new Map();   // pubkey -> { name, at }
   const backfilled = new Set();
+  const seenIds = new Set(); // worm note ids, so one note on many relays counts once
+  let checked = 0;
   let lastSearch = START;
   let lastScan = 0;
   let running = false;
@@ -62,9 +71,11 @@
   }
 
   function record(ev) {
-    if (!isWorm(ev)) return false;
+    if (!isWorm(ev) || typeof ev.id !== 'string' || !HEX64.test(ev.id)) return false;
+    if (seenIds.has(ev.id)) return false;
+    seenIds.add(ev.id);
     const v = victims.get(ev.pubkey);
-    if (!v) { victims.set(ev.pubkey, { first: ev.created_at }); scheduleRender(); return true; }
+    if (!v) { victims.set(ev.pubkey, { first: ev.created_at, npub: npub(ev.pubkey) }); scheduleRender(); scheduleProfiles(); return true; }
     if (ev.created_at < v.first) v.first = ev.created_at;
     return false;
   }
@@ -80,6 +91,24 @@
         record(ev);
         if (typeof ev.created_at === 'number' && ev.created_at < oldest) oldest = ev.created_at;
       }
+      if (oldest <= since || oldest >= until) return;
+      until = oldest - 1;
+    }
+  }
+
+  // Page Primal's kind-1 stream back from now to `since`.
+  async function scanPrimal(since, maxPages) {
+    let until = Math.floor(Date.now() / 1000) + 60;
+    for (let page = 0; page < maxPages; page++) {
+      const evs = await query(PRIMAL, { kinds: [1], since, until, limit: 500 });
+      if (!evs.length) return;
+      let oldest = until;
+      for (const ev of evs) {
+        checked++;
+        record(ev);
+        if (typeof ev.created_at === 'number' && ev.created_at < oldest) oldest = ev.created_at;
+      }
+      $('status').textContent = `Scanning relay.primal.net… ${checked.toLocaleString('en')} notes checked`;
       if (oldest <= since || oldest >= until) return;
       until = oldest - 1;
     }
@@ -102,14 +131,27 @@
     const todo = [...victims.keys()].filter((pk) => !backfilled.has(pk));
     todo.forEach((pk) => backfilled.add(pk));
     for (const group of chunks(todo, 50)) {
-      await Promise.all(SCAN.map(async (url) => {
+      await Promise.all(BACKFILL.map(async (url) => {
         for (const ev of await query(url, { kinds: [1], authors: group, since: START, limit: 1000 })) record(ev);
       }));
     }
   }
 
+  const asked = new Set();
+  let profilesBusy = false;
+  let profileTimer = null;
+  function scheduleProfiles() {
+    if (profileTimer) return;
+    profileTimer = setTimeout(async () => {
+      profileTimer = null;
+      if (profilesBusy) { scheduleProfiles(); return; }
+      profilesBusy = true;
+      try { await profiles(); } finally { profilesBusy = false; }
+    }, 1500);
+  }
   async function profiles() {
-    const todo = [...victims.keys()].filter((pk) => !names.has(pk));
+    const todo = [...victims.keys()].filter((pk) => !asked.has(pk));
+    todo.forEach((pk) => asked.add(pk));
     for (const group of chunks(todo, 100)) {
       await Promise.all(PROFILE.map(async (url) => {
         for (const ev of await query(url, { kinds: [0], authors: group })) {
@@ -119,8 +161,14 @@
           let meta;
           try { meta = JSON.parse(ev.content); } catch (_) { continue; }
           if (!meta || typeof meta !== 'object') continue;
-          const raw = [meta.display_name, meta.displayName, meta.name].find((s) => typeof s === 'string' && s.trim());
-          names.set(ev.pubkey, { name: raw ? cleanText(raw, 48) : '', at: ev.created_at });
+          const pick = (v) => (typeof v === 'string' && v.trim() ? cleanText(v, 48) : '');
+          names.set(ev.pubkey, {
+            name: pick(meta.name),
+            display: pick(meta.display_name) || pick(meta.displayName),
+            nip05: typeof meta.nip05 === 'string' ? cleanText(meta.nip05.replace(/^_@/, ''), 64) : '',
+            at: ev.created_at,
+          });
+          scheduleRender();
         }
       }));
     }
@@ -161,7 +209,6 @@
     for (let i = 0; i < 6; i++) check.push((mod >> (5 * (5 - i))) & 31);
     return hrp + '1' + words.concat(check).map((w) => CHARSET[w]).join('');
   }
-  function shortNpub(hex) { const n = npub(hex); return n.slice(0, 14) + '…' + n.slice(-6); }
 
   // --- rendering: DOM APIs and textContent only ---
   const $ = (id) => document.getElementById(id);
@@ -176,20 +223,28 @@
   }
 
   function renderList() {
-    const rows = [...victims.entries()].sort((a, b) => b[1].first - a[1].first);
+    const q = ($('q').value || '').trim().toLowerCase();
+    const all = [...victims.entries()].sort((a, b) => b[1].first - a[1].first);
+    const rows = q ? all.filter(([pk, v]) => {
+      const n = names.get(pk) || {};
+      return [n.name, n.display, n.nip05, v.npub, pk].some((f) => f && f.toLowerCase().includes(q));
+    }) : all;
     const frag = document.createDocumentFragment();
     for (const [pk, v] of rows) {
       const li = el('li');
-      const n = names.get(pk);
-      li.appendChild(el('span', 'name', n && n.name ? n.name : '(no name)'));
-      const np = el('span', 'npub', shortNpub(pk));
-      np.title = npub(pk);
-      li.appendChild(np);
+      const n = names.get(pk) || {};
+      const who = el('span', 'who');
+      who.appendChild(el('span', 'name', n.display || n.name || '(no name)'));
+      if (n.display && n.name && n.name !== n.display) who.appendChild(el('span', 'alt', '@' + n.name));
+      if (n.nip05) who.appendChild(el('span', 'nip05', n.nip05));
+      li.appendChild(who);
       li.appendChild(el('span', 'when', fmtTime(v.first)));
+      li.appendChild(el('span', 'npub', v.npub));
       frag.appendChild(li);
     }
     $('list').replaceChildren(frag);
     $('count').textContent = String(victims.size);
+    $('shown').textContent = q ? `Showing ${rows.length} of ${victims.size}.` : '';
   }
 
   function renderChart() {
@@ -252,6 +307,7 @@
       const searchSince = Math.max(START, lastSearch - 900);
       const scanSince = lastScan ? lastScan - 120 : now - 3600;
       await Promise.all([
+        scanPrimal(scanSince, lastScan ? PRIMAL_PAGES_MAX : PRIMAL_PAGES_FIRST),
         ...SEARCH.map((url) => searchRelay(url, searchSince)),
         scanRecent(scanSince),
       ]);
@@ -260,9 +316,7 @@
       render();
       await backfill();
       render();
-      await profiles();
-      render();
-      $('status').textContent = `Last checked ${fmtTime(now)}. Refreshes every minute.`;
+      $('status').textContent = `${seenIds.size.toLocaleString('en')} worm notes found. Last checked ${fmtTime(now)}; refreshes every minute.`;
     } catch (_) {
       $('status').textContent = 'Some relays failed; retrying in a minute.';
     } finally {
@@ -271,7 +325,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    $('relays').textContent = [...new Set([...SEARCH, ...SCAN, ...PROFILE])].join(' ');
+    $('relays').textContent = [...new Set([PRIMAL, ...SEARCH, ...SCAN, ...PROFILE])].join(' ');
+    $('q').addEventListener('input', renderList);
     render();
     refresh();
     setInterval(refresh, REFRESH_MS);
