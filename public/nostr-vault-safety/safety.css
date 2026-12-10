@@ -1,0 +1,4 @@
+.answer ol { padding-left: 22px; margin: 8px 0 14px; }
+.answer li { margin: 8px 0; }
+.optin { margin: 20px 0 8px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--text); background: var(--box); }
+.optin p { margin: 0; }
