@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Is Nostr Vault safe from the Primal worm? — BTCforPlebs</title>
+<meta name="description" content="Yes. Here's why, in plain words.">
+<link rel="icon" href="/images/favicon.png" type="image/png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/nostr-vault-safety/safety.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/">BTCforPlebs</a>
+  </header>
+  <article class="answer">
+    <h1>Is Nostr Vault safe from the Primal worm?</h1>
+    <p>Yes. Here's why, in plain words.</p>
+    <p>The worm worked by hiding a tiny program inside a normal-looking post. When Primal showed the post, it ran the program by mistake, and the program used your login to empty connected wallets.</p>
+    <p>Nostr Vault is built so a post can only ever be <em>shown</em>, never <em>run</em>:</p>
+    <ol>
+      <li><b>Posts are treated as words and pictures, nothing more.</b> The app never turns a post into something it can run.</li>
+      <li><b>Links have to be real web links.</b> Anything else is thrown away before you can tap it.</li>
+      <li><b>A safety lock sits on top.</b> Even if a bad post slipped past the first two, the browser is told to refuse any program that didn't come from us.</li>
+    </ol>
+    <p>On iPhone, iPad, Mac and Android, posts aren't shown in a web page at all, and your key and wallet stay in your device's locked key store, where a post can't reach them.</p>
+    <p>We had the whole app checked against this exact attack on all platforms the morning it was found, and we added extra locks the same day.</p>
+    <div class="optin">
+      <p>One opt-in setting, 'Save wallet to my Nostr account', keeps an encrypted copy of your wallet connection on your relays. This worm doesn't touch it, but if you want zero risk, leave it off.</p>
+    </div>
+  </article>
+  <p><a href="/primal-worm/">See the Primal worm tracker</a></p>
+  <footer class="foot">
+    <span><a href="/">BTCforPlebs home</a></span>
+  </footer>
+</div>
+</body>
+</html>

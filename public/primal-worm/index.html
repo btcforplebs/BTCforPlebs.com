@@ -18,6 +18,7 @@
   </header>
   <div class="page-head">
     <h1>Primal worm tracker</h1>
+    <p class="vault"><b>Use Nostr Vault?</b> <a href="/nostr-vault-safety/">Is Nostr Vault safe from the Primal worm?</a></p>
     <p>A note worm has been spreading on Nostr since 9 Dec 2026. It posts as <code>gm x5…</code> with a <code>javascript:</code> payload. If you open one in the primal.net web app while signed in, it can read your key and wallet connection, then reposts itself from your account. Every account below is a victim, not the attacker.</p>
     <p class="fix"><b>Primal's fix:</b> Primal says the fix is live in production as v3.0.133 (announced 10 Dec 2026, 11:53 UTC). It allows only http(s) links and embeds from the services' own hosts. Reload any open Primal tabs. Source: <a href="https://github.com/PrimalHQ/primal-web-app/issues/253#issuecomment-7585067806" rel="noopener noreferrer">Primal's comment on issue #253</a> and <a href="https://github.com/PrimalHQ/primal-web-app/commit/2a5d8935ab" rel="noopener noreferrer">the fix commit</a>. <span id="sincefix"></span></p>
     <p class="note">Background: <a href="https://github.com/PrimalHQ/primal-web-app/issues/253" rel="noopener noreferrer">PrimalHQ/primal-web-app issue #253</a>.</p>
