@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src wss://relay.ditto.pub wss://search.nos.today wss://relay.nostr.band wss://nostr.wine wss://relay.primal.net wss://relay.damus.io wss://nos.lol wss://relay.snort.social wss://nostr.mom wss://purplepag.es wss://user.kindpag.es; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Primal worm tracker — BTCforPlebs</title>
+<link rel="icon" href="/images/favicon.png" type="image/png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/primal-worm/worm.css">
+<script src="/primal-worm/worm.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/">BTCforPlebs</a>
+  </header>
+  <div class="page-head">
+    <h1>Primal worm tracker</h1>
+    <p>A note worm has been spreading on Nostr since 9 Dec 2026. It posts as <code>gm x5…</code> with a <code>javascript:</code> payload. If you open one in the primal.net web app while signed in, it can read your key and wallet connection, then reposts itself from your account. Every account below is a victim, not the attacker.</p>
+    <p class="note">Background: <a href="https://github.com/PrimalHQ/primal-web-app/issues/253" rel="noopener noreferrer">PrimalHQ/primal-web-app issue #253</a>. If you used primal.net on the web: log out there, disconnect your wallet connection (NWC) and move funds, and treat your nsec as exposed.</p>
+  </div>
+
+  <section>
+    <h2>Infected accounts</h2>
+    <p class="big"><span id="count">…</span> <span class="unit">accounts</span></p>
+    <p class="note" id="status">Connecting to relays…</p>
+  </section>
+
+  <section>
+    <h2>New infections per hour (UTC)</h2>
+    <div id="chart" class="chart" role="img" aria-label="New infections per hour"></div>
+  </section>
+
+  <section>
+    <h2>Accounts, newest first</h2>
+    <p class="note">First seen = time of the earliest worm note we found from that account. Names come from profiles and are shown as plain text.</p>
+    <ol id="list" class="victims"></ol>
+  </section>
+
+  <footer class="foot">
+    <span>Read-only. This page runs in your browser, reads public relays and refreshes every minute. It never signs or publishes anything, and never shows note content.</span>
+    <span class="fine">Counts are a lower bound: only what these relays return. Relays: <span id="relays" class="url"></span></span>
+  </footer>
+</div>
+</body>
+</html>
