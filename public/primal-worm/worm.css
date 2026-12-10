@@ -1,0 +1,12 @@
+.big { font-size: 48px; font-weight: 700; line-height: 1.1; margin: 8px 0 4px; }
+.big .unit { font-size: 20px; font-weight: 400; color: var(--mute); }
+.chart { margin: 12px 0 4px; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart .bar { fill: var(--bad); }
+.chart .axis { stroke: var(--line); }
+.chart text { fill: var(--mute); font: 11px var(--mono); }
+.victims { list-style: none; margin: 0; padding: 0; }
+.victims li { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+.victims .name { font-weight: 600; overflow-wrap: anywhere; }
+.victims .npub { font: 13px var(--mono); color: var(--mute); overflow-wrap: anywhere; }
+.victims .when { font-size: 14px; color: var(--mute); margin-left: auto; white-space: nowrap; }
