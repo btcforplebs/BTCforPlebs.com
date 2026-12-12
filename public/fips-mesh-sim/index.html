@@ -6,7 +6,7 @@
 <title>FIPS mesh simulator</title>
 <style>:root {
   --bg: #0f1418; --panel: #161d23; --ink: #d9e2e8; --muted: #7d8b96; --line: #2a343c;
-  --tree: #e8b04a; --mesh: #3c4a55; --down: #e0524c; --ok: #4cc38a; --bad: #e0524c; --unr: #b483e8; --look: #59a7e6;
+  --tree: #e8b04a; --mesh: #3c4a55; --down: #e0524c; --ok: #4cc38a; --bad: #e0524c; --unr: #b483e8; --look: #59a7e6; --pick: #f5e663;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 ui-sans-serif, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; height: 100vh; }
@@ -20,12 +20,32 @@ button { cursor: pointer; min-width: 32px; }
 main { flex: 1; display: flex; min-height: 0; }
 #stage { flex: 1; position: relative; min-width: 0; }
 #svg { width: 100%; height: 100%; display: block; }
-aside { width: 440px; border-left: 1px solid var(--line); padding: 0 12px 12px; overflow: auto; background: var(--panel); }
-#log { list-style: none; padding: 0; margin: 0; font: 11.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; }
-#log li { padding: 3px 0; border-bottom: 1px dotted var(--line); }
-#log .t { color: var(--muted); }
-#log .fwd { color: var(--ok); } #log .drop { color: var(--bad); } #log .tree { color: var(--tree); } #log .link { color: var(--down); } #log .disc { color: var(--look); }
-#packets { display: flex; flex-wrap: wrap; gap: 3px; }
+aside { width: 440px; border-left: 1px solid var(--line); padding: 0 12px 12px; background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+aside h2 small { text-transform: none; letter-spacing: 0; font-weight: normal; }
+#logwrap { flex: 1; min-height: 120px; position: relative; display: flex; }
+#log { flex: 1; position: relative; list-style: none; padding: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; font: 11.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+#log li { display: grid; grid-template-columns: 4.6em 3.6em 1fr; column-gap: 6px; padding: 3px 6px 3px 5px; border-left: 3px solid var(--line); border-bottom: 1px solid #1c2429; cursor: pointer; }
+#log li:hover { background: #1a2329; }
+#log li:focus-visible { outline: 1px solid var(--look); outline-offset: -1px; }
+#log .t { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+#log .n { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#log .d { overflow-wrap: anywhere; }
+#log .tag { color: var(--muted); }
+#log .r { grid-column: 3; color: var(--muted); overflow-wrap: anywhere; }
+#log .a-ok { color: var(--ok); } #log .a-bad { color: var(--bad); } #log .a-tree { color: var(--tree); } #log .a-look { color: var(--look); } #log .a-mut { color: var(--ink); }
+#log .f-delivered, #log .f-up { border-left-color: var(--ok); }
+#log .f-dropped, #log .f-lost, #log .f-down { border-left-color: var(--bad); }
+#log .f-unreachable { border-left-color: var(--unr); }
+#log .f-tree { border-left-color: var(--tree); }
+#log .f-look { border-left-color: var(--look); }
+#log li.live { background: #1f2a31; }
+#log li.live .n::before { content: '● '; color: var(--pick); font-size: 8px; vertical-align: 1px; }
+#log li.pick { background: #2d2a17; box-shadow: inset 0 0 0 1px var(--pick); }
+#log li.future { opacity: .35; }
+#lognew { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); border-radius: 999px; padding: 4px 12px; background: var(--look); color: #08131c; border: 0; font-weight: 600; box-shadow: 0 2px 8px #0008; }
+#lognew[hidden] { display: none; }
+.pickring { filter: drop-shadow(0 0 1px var(--pick)); }
+#packets { display: flex; flex-wrap: wrap; gap: 3px; align-content: flex-start; max-height: 30%; overflow-y: auto; flex: none; }
 #packets span { cursor: pointer; padding: 1px 5px; border-radius: 3px; font: 11px ui-monospace, Menlo, monospace; border: 1px solid transparent; }
 #packets .delivered { background: #1d3a2d; } #packets .dropped, #packets .lost { background: #3d2020; } #packets .unreachable { background: #2e2240; }
 #packets .sel { border-color: var(--ink); }
@@ -45,8 +65,9 @@ svg text { font: 3px ui-sans-serif, -apple-system, sans-serif; fill: var(--ink);
 svg text.small { font-size: 2.1px; fill: var(--muted); }
 #controls { display: contents; }
 
-/* Phone layout: graph first, then playback and scenario controls, then the
-   decision log. Desktop above this width is unchanged. */
+/* Phone layout: graph first, then playback, then the decision log (so a
+   tapped line and its highlight on the graph fit on one screen), then the
+   scenario controls. Desktop above this width is unchanged. */
 @media (max-width: 700px) {
   body { height: auto; min-height: 100vh; overflow-x: hidden; }
   header, main { display: contents; }
@@ -59,17 +80,19 @@ svg text.small { font-size: 2.1px; fill: var(--muted); }
   #clock { margin-left: auto; }
   #track { order: 9; flex: 1 0 100%; }
   #time { height: 32px; }
-  #controls { order: 4; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+  #controls { order: 5; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
   #controls label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
   #controls label[hidden] { display: none; }
   #controls select { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
   #controls input[type=number] { min-height: 44px; font-size: 16px; }
   #controls input[type=checkbox] { width: 22px; height: 22px; }
-  #summary { order: 5; margin: 0; padding: 0 12px 8px; }
-  #desc { order: 6; max-height: none; padding: 8px 12px; border-top: 1px solid var(--line); }
-  aside { order: 7; width: 100%; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
-  #log { max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-  #log li { overflow-wrap: anywhere; }
+  #summary { order: 6; margin: 0; padding: 0 12px 8px; }
+  #desc { order: 7; max-height: none; padding: 8px 12px; border-top: 1px solid var(--line); }
+  aside { order: 4; width: 100%; border-left: 0; border-top: 1px solid var(--line); overflow: visible; display: block; }
+  #logwrap { height: 42vh; }
+  #log { -webkit-overflow-scrolling: touch; font-size: 12px; }
+  #log li { grid-template-columns: 4.4em 3em 1fr; padding: 7px 8px 7px 6px; }
+  #lognew { padding: 10px 16px; font-size: 14px; }
   #packets { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
   #packets span { padding: 6px 8px; }
 }
@@ -102,8 +125,11 @@ svg text.small { font-size: 2.1px; fill: var(--muted); }
     </div>
   </section>
   <aside>
-    <h2 id="logtitle">Decisions</h2>
-    <ol id="log"></ol>
+    <h2><span id="logtitle">Decisions</span> <small>(tap a line to show it on the graph)</small></h2>
+    <div id="logwrap">
+      <ol id="log" aria-live="off"></ol>
+      <button id="lognew" type="button" hidden></button>
+    </div>
     <h2>Packets <small>(click to follow)</small></h2>
     <div id="packets"></div>
   </aside>
@@ -1772,6 +1798,8 @@ function load(name, keepTime) {
     box.appendChild(sp);
   }
   if (selected && !packets.has(selected)) selected = null;
+  L.pick = null;
+  L.mode = null;
   resetState();
   draw();
 }
@@ -1828,6 +1856,7 @@ function draw() {
   const gl = el('g', {}, svg);
   const gt = el('g', {}, svg);
   const gn = el('g', {}, svg);
+  const gp = el('g', {}, svg);
   for (const l of S.sc.links) {
     const a = S.pos.get(l.a);
     const b = S.pos.get(l.b);
@@ -1845,9 +1874,11 @@ function draw() {
     }
   }
   // Recent packet trails.
+  const drawn = new Set();
   for (const [pid, p] of S.packets) {
     if (pid === selected) continue;
     if (p.sentAt > t || p.sentAt < t - TRAIL_MS) continue;
+    drawn.add(pid);
     const h = S.hops.get(pid) ?? [];
     const done = p.fate && h.length && h[h.length - 1].t <= t;
     drawTrail(gt, h, done ? fateColor(p.fate) : 'var(--ink)', p.kind === 'signal' ? 0.5 : 0.9, p.kind === 'signal' ? '0.8 0.8' : null, t);
@@ -1855,9 +1886,14 @@ function draw() {
   for (const pid of S.lookups) {
     const st0 = S.lookupStart.get(pid);
     if (st0 > t || st0 < t - TRAIL_MS) continue;
+    drawn.add(pid);
     drawTrail(gt, S.hops.get(pid), 'var(--look)', 0.5, '0.4 0.9', t);
   }
-  if (selected) drawTrail(gt, S.hops.get(selected) ?? [], fateColor(S.packets.get(selected).fate), 1.6, null, t);
+  if (selected) {
+    drawn.add(selected);
+    drawTrail(gt, S.hops.get(selected) ?? [], fateColor(S.packets.get(selected).fate), 1.6, null, t);
+  }
+  drawPick(gt, gp);
   // Nodes.
   for (const n of S.sc.nodes) {
     const [x, y] = S.pos.get(n.id);
@@ -1873,6 +1909,7 @@ function draw() {
   $('time').value = t;
   $('clock').textContent = `${(t / 1000).toFixed(3)} s`;
   drawLog();
+  markLive(drawn);
 }
 
 function depthOf(id) {
@@ -1887,37 +1924,248 @@ function depthOf(id) {
   return d;
 }
 
-function logItem(ev, dim) {
+// ---- Decision log -------------------------------------------------------
+// Append-only: rows are added as playback passes trace events and are never
+// rebuilt per frame. The list follows the newest row unless the user has
+// scrolled up; a "new rows" pill brings them back down.
+
+const LOG_CAP = 400; // rows kept in the DOM in the all-decisions view
+const L = { mode: null, from: 0, upto: 0, follow: true, unseen: 0, rows: new Map(), live: new Set(), pick: null };
+
+const sec = (ms) => (ms / 1000).toFixed(3);
+
+// What a trace event says, split into columns: node, decision, reason, plus
+// the colour class for its fate and the packet id it belongs to.
+function describe(ev) {
+  switch (ev.kind) {
+    case 'hop': {
+      const fate = ev.pkind === 'lookup_req' || ev.pkind === 'lookup_resp' ? 'look' : S.packets.get(ev.pid)?.fate ?? 'pending';
+      let act = ev.action;
+      if (ev.action === 'forward') act = `forward → ${String(ev.next).replace(/,/g, ', ')}`;
+      else if (ev.action === 'lost' && ev.from) act = `lost from ${ev.from}`;
+      const cls = ev.action === 'forward' || ev.action === 'deliver' ? 'a-ok' : ev.action === 'drop' || ev.action === 'lost' ? 'a-bad' : 'a-mut';
+      const tag = ev.pkind === 'data' ? ev.pid : `${ev.pkind} ${ev.pid}`;
+      return { node: ev.node, act, cls, tag, rule: ev.rule, reason: ev.reason, fate, pid: ev.pid };
+    }
+    case 'tree':
+      return { node: ev.node, act: ev.parent ? `parent → ${ev.parent}` : 'becomes root', cls: 'a-tree', tag: `root ${ev.root} · d${ev.depth}`, reason: ev.reason, fate: 'tree' };
+    case 'peer':
+      return { node: ev.node, act: `${ev.up ? 'peer up' : 'peer down'} ${ev.peer}`, cls: ev.up ? 'a-ok' : 'a-bad', reason: ev.reason, fate: ev.up ? 'up' : 'down' };
+    case 'link':
+      return { node: `${ev.a}–${ev.b}`, act: ev.up ? 'link up' : 'link down', cls: ev.up ? 'a-ok' : 'a-bad', reason: ev.reason, fate: ev.up ? 'up' : 'down' };
+    case 'node':
+      return { node: ev.id, act: ev.up ? 'node up' : 'node down', cls: ev.up ? 'a-ok' : 'a-bad', reason: ev.reason, fate: ev.up ? 'up' : 'down' };
+    case 'lookup':
+      return { node: ev.node, act: `discovery ${ev.action} ${ev.target}`, cls: 'a-look', tag: ev.rid, reason: ev.reason, fate: 'look' };
+    default:
+      return { node: '', act: ev.kind, cls: 'a-mut', reason: JSON.stringify(ev), fate: 'pending' };
+  }
+}
+
+function span(cls, text, parent) {
+  const s = document.createElement('span');
+  s.className = cls;
+  s.textContent = text;
+  parent.appendChild(s);
+  return s;
+}
+
+function logRow(ev) {
+  const d = describe(ev);
   const li = document.createElement('li');
-  let cls = '';
-  if (ev.kind === 'hop') cls = ev.action === 'forward' || ev.action === 'deliver' ? 'fwd' : ev.action === 'drop' || ev.action === 'lost' ? 'drop' : '';
-  else if (ev.kind === 'tree') cls = 'tree';
-  else if (ev.kind === 'link' || ev.kind === 'node' || ev.kind === 'peer') cls = 'link';
-  else if (ev.kind === 'lookup') cls = 'disc';
-  const line = traceLine(ev);
-  li.innerHTML = `<span class="t">${line.slice(0, 9)}</span> <span class="${cls}"></span>`;
-  li.lastChild.textContent = line.slice(10).replace(/\s+/g, ' ');
-  if (dim) li.style.opacity = 0.35;
+  li.className = `f-${d.fate}`;
+  li.tabIndex = 0;
+  li._ev = ev;
+  span('t', sec(ev.t), li);
+  span('n', d.node, li);
+  const dec = span(`d ${d.cls}`, d.act, li);
+  if (d.tag) span('tag', ` ${d.tag}`, dec);
+  if (d.rule) span('tag', ` [${d.rule}]`, dec);
+  span('r', d.reason ?? '', li);
+  if (d.pid) {
+    li.dataset.pid = d.pid;
+    if (!L.rows.has(d.pid)) L.rows.set(d.pid, new Set());
+    L.rows.get(d.pid).add(li);
+    if (L.live.has(d.pid)) li.classList.add('live');
+  }
+  if (L.pick === ev) li.classList.add('pick');
   return li;
+}
+
+function dropRow(li) {
+  const pid = li.dataset.pid;
+  if (pid) L.rows.get(pid)?.delete(li);
+  li.remove();
+}
+
+function resetLog(mode) {
+  $('log').textContent = '';
+  L.rows.clear();
+  L.mode = mode;
+  L.from = L.upto = 0;
+  L.lastPast = null;
+  L.unseen = 0;
+  L.follow = true;
+  updatePill();
+}
+
+// Following means: the newest row (all-decisions view) or the last row the
+// playhead has passed (packet view) is in sight.
+function following(box) {
+  if (L.mode && L.mode.startsWith('p:')) {
+    const li = L.lastPast;
+    if (!li) return true;
+    return li.offsetTop + li.offsetHeight <= box.scrollTop + box.clientHeight + 24 && li.offsetTop >= box.scrollTop - 24;
+  }
+  return box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+}
+
+function updatePill() {
+  const pill = $('lognew');
+  pill.hidden = L.follow || L.unseen === 0;
+  pill.textContent = `↓ ${L.unseen > 99 ? '99+' : L.unseen} newer`;
+}
+
+function scrollToNewest() {
+  const box = $('log');
+  box.scrollTop = box.scrollHeight;
+  L.follow = true;
+  L.unseen = 0;
+  updatePill();
+}
+
+// The rows of packets whose path is drawn on the graph right now get the
+// 'live' class; toggled per frame without touching the rest of the list.
+function markLive(pids) {
+  for (const pid of L.live) if (!pids.has(pid)) for (const li of L.rows.get(pid) ?? []) li.classList.remove('live');
+  for (const pid of pids) if (!L.live.has(pid)) for (const li of L.rows.get(pid) ?? []) li.classList.add('live');
+  L.live = pids;
 }
 
 function drawLog() {
   const log = $('log');
-  log.innerHTML = '';
   if (selected) {
-    const p = S.packets.get(selected);
-    $('logtitle').textContent = `Packet ${selected}: ${p.from}→${p.to}, ${p.fate}`;
-    const evs = [...(S.hops.get(selected) ?? [])];
-    for (const [pid, q] of S.packets) if (q.kind === 'signal' && q.about === selected) evs.push(...(S.hops.get(pid) ?? []));
-    evs.sort((a, b) => a.t - b.t);
-    for (const ev of evs) log.appendChild(logItem(ev, ev.t > t));
+    const mode = `p:${selected}`;
+    if (L.mode !== mode) {
+      resetLog(mode);
+      const p = S.packets.get(selected);
+      $('logtitle').textContent = `Packet ${selected}: ${p.from}→${p.to}, ${p.fate}`;
+      const evs = [...(S.hops.get(selected) ?? [])];
+      for (const [pid, q] of S.packets) if (q.kind === 'signal' && q.about === selected) evs.push(...(S.hops.get(pid) ?? []));
+      evs.sort((a, b) => a.t - b.t);
+      const frag = document.createDocumentFragment();
+      for (const ev of evs) frag.appendChild(logRow(ev));
+      log.appendChild(frag);
+    }
+    // Rows after the playhead are dimmed; follow the last one already passed.
+    let last = null;
+    for (const li of log.children) {
+      const future = li._ev.t > t;
+      li.classList.toggle('future', future);
+      if (!future) last = li;
+    }
+    if (L.follow && last && last !== L.lastPast) {
+      log.scrollTop = Math.max(0, last.offsetTop - log.clientHeight + last.offsetHeight + 4);
+    }
+    L.lastPast = last;
     return;
   }
-  $('logtitle').textContent = 'Decisions up to now';
+  if (L.mode !== 'all') {
+    resetLog('all');
+    $('logtitle').textContent = 'Decisions';
+  }
   const tr = S.sim.trace;
-  const out = [];
-  for (let i = S.stateIdx - 1; i >= 0 && out.length < 60; i--) out.push(tr[i]);
-  for (const ev of out) log.appendChild(logItem(ev, false));
+  const upto = S.stateIdx;
+  if (upto === L.upto) return;
+  // Moving backwards, or jumping too far ahead to append: rebuild once.
+  if (upto < L.upto || upto - L.upto > LOG_CAP) {
+    resetLog('all');
+    L.from = L.upto = Math.max(0, upto - LOG_CAP);
+  }
+  const frag = document.createDocumentFragment();
+  for (let i = L.upto; i < upto; i++) frag.appendChild(logRow(tr[i]));
+  const added = upto - L.upto;
+  L.upto = upto;
+  log.appendChild(frag);
+  // Trim the oldest rows; keep the view still if the user is reading.
+  let removed = 0;
+  while (log.childElementCount > LOG_CAP) {
+    const first = log.firstElementChild;
+    if (!L.follow) removed += first.offsetHeight;
+    dropRow(first);
+    L.from++;
+  }
+  if (L.follow) {
+    log.scrollTop = log.scrollHeight;
+  } else {
+    if (removed) log.scrollTop -= removed;
+    L.unseen += added;
+    updatePill();
+  }
+}
+
+function pickRow(li) {
+  const ev = li?._ev ?? null;
+  const same = ev === L.pick;
+  for (const old of $('log').querySelectorAll('li.pick')) old.classList.remove('pick');
+  L.pick = same ? null : ev;
+  if (L.pick) li.classList.add('pick');
+  draw();
+}
+
+function initLog() {
+  const log = $('log');
+  log.addEventListener('scroll', () => {
+    const bottom = following(log);
+    if (bottom !== L.follow) {
+      L.follow = bottom;
+      if (bottom) L.unseen = 0;
+      updatePill();
+    }
+  }, { passive: true });
+  log.addEventListener('click', (e) => {
+    const li = e.target.closest('li');
+    if (li) pickRow(li);
+  });
+  log.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('li')) {
+      e.preventDefault();
+      pickRow(e.target.closest('li'));
+    }
+  });
+  $('lognew').onclick = scrollToNewest;
+}
+
+// Graph overlay for the tapped row: what that one decision touched.
+function drawPick(gUnder, gOver) {
+  const ev = L.pick;
+  if (!ev) return;
+  const ring = (id) => {
+    const p = S.pos.get(id);
+    if (p) el('circle', { cx: p[0], cy: p[1], r: 6.4, fill: 'none', stroke: 'var(--pick)', 'stroke-width': 0.8, class: 'pickring' }, gOver);
+  };
+  const seg = (a, b, dashed) => {
+    const p = S.pos.get(a);
+    const q = S.pos.get(b);
+    if (p && q) el('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--pick)', 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: 0.85, 'stroke-dasharray': dashed ? '1.6 1.2' : '' }, gUnder);
+  };
+  if (ev.kind === 'hop') {
+    if (ev.action === 'forward') for (const nx of String(ev.next).split(',')) seg(ev.node, nx);
+    if (ev.action === 'lost' && ev.from) seg(ev.from, ev.node, true);
+    ring(ev.node);
+  } else if (ev.kind === 'tree') {
+    if (ev.parent) seg(ev.node, ev.parent);
+    ring(ev.node);
+  } else if (ev.kind === 'link') {
+    seg(ev.a, ev.b, !ev.up);
+  } else if (ev.kind === 'peer') {
+    seg(ev.node, ev.peer, !ev.up);
+    ring(ev.node);
+  } else if (ev.kind === 'node') {
+    ring(ev.id);
+  } else if (ev.kind === 'lookup') {
+    ring(ev.node);
+  }
 }
 
 function select(pid, jump) {
@@ -1947,6 +2195,7 @@ function eventTimes() {
 }
 
 function init() {
+  initLog();
   const sel = $('scenario');
   for (const s of DATA.scenarios) {
     const o = document.createElement('option');
