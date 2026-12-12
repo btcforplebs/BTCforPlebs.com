@@ -4,90 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'">
-<title>A file that survives a broken network (FIPS)</title>
+<title>Resumable audio download over FIPS</title>
 <style>
-body { font: 17px/1.5 system-ui, sans-serif; color: #111; background: #fff; max-width: 46rem; margin: 0 auto; padding: 1rem; }
-a { color: #0645ad; } h1 { font-size: 1.7rem; line-height: 1.2; margin: .5rem 0; } h2 { font-size: 1.2rem; margin-top: 2rem; } h3 { font-size: 1.05rem; margin-top: 1.5rem; }
-.lead { font-size: 1.2rem; margin: 0 0 1.25rem; }
-.pic { border: 2px solid #111; padding: 1rem; }
-.nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.node { padding: .5rem; border: 2px solid #111; font-size: .85rem; line-height: 1.3; }
-.node strong { display: block; font-size: 1rem; } .node span { display: block; }
-.n1 { background: #7fb2ff; } .n2 { background: #ffc266; } .n3 { background: #7fd68a; }
-.arrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; text-align: center; font-size: 1.4rem; margin: .25rem 0; }
-.client { font-size: .95rem; margin-bottom: .4rem; }
-.bar, .marks { display: grid; grid-template-columns: repeat(31, 1fr); gap: 2px; }
-.bar i { display: block; height: 2.2rem; }
-.bar i.x { outline: 3px solid #111; outline-offset: -3px; }
-.marks b, .notes b { display: inline-block; width: 1.3rem; height: 1.3rem; line-height: 1.3rem; border-radius: 50%; background: #111; color: #fff; text-align: center; font-size: .75rem; }
-.marks { height: 1.7rem; } .marks span { position: relative; } .marks b { position: absolute; top: .3rem; left: 50%; transform: translateX(-50%); }
-.notes { list-style: none; padding: 0; margin: .75rem 0 0; font-size: .95rem; } .notes li { margin: .3rem 0; padding-left: 1.8rem; text-indent: -1.8rem; } .notes b { margin-right: .5rem; text-indent: 0; }
-.key { font-size: .85rem; margin: .75rem 0 0; } .sw { display: inline-block; width: .9rem; height: .9rem; vertical-align: -2px; margin: 0 .2rem 0 .6rem; } .sw:first-child { margin-left: 0; }
-.big { font-size: 1.35rem; font-weight: bold; margin: 1.5rem 0 .75rem; }
-audio { width: 100%; } .small { font-size: .9rem; }
-.steps li { margin: .6rem 0; }
-details.tech { margin-top: 2rem; border-top: 2px solid #111; padding-top: .75rem; }
-details.tech summary { font-size: 1.1rem; font-weight: bold; cursor: pointer; }
-@media (max-width: 520px) { body { font-size: 16px; } h1 { font-size: 1.4rem; } .lead { font-size: 1.05rem; } .pic { padding: .6rem; } .node { font-size: .78rem; padding: .4rem; } .bar i { height: 1.8rem; } .marks b { width: 1.1rem; height: 1.1rem; line-height: 1.1rem; font-size: .65rem; } }
-
-
+body { font: 16px/1.5 system-ui, sans-serif; color: #000; background: #fff; max-width: 60rem; margin: 0 auto; padding: 1rem; }
+a { color: #00e; } h1 { font-size: 1.5rem; } h2 { font-size: 1.25rem; margin-top: 2.5rem; border-top: 2px solid #000; padding-top: 1rem; } h3 { font-size: 1.05rem; margin-top: 1.5rem; }
 code, .log { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; } p code { word-break: break-all; }
-.ok { color: #060; font-weight: bold; } 
+.ok { color: #060; font-weight: bold; } audio { width: 100%; }
 table.map { border-collapse: collapse; margin: .5rem 0; } table.map td { border: 1px solid #000; width: 1.9rem; height: 1.9rem; text-align: center; font-size: .75rem; }
-td.n1 { background: #cfe2ff; } td.n2 { background: #ffe1b3; } td.n3 { background: #d4f0d4; } td.hit { font-weight: bold; text-decoration: underline; }
-details .key span { display: inline-block; padding: 0 .4rem; border: 1px solid #000; margin-right: .4rem; }
+.n1 { background: #cfe2ff; } .n2 { background: #ffe1b3; } .n3 { background: #d4f0d4; } td.hit { font-weight: bold; text-decoration: underline; }
+.key span { display: inline-block; padding: 0 .4rem; border: 1px solid #000; margin-right: .4rem; }
 .wrap { overflow-x: auto; } table.log { border-collapse: collapse; width: 100%; } table.log td { border-top: 1px solid #ddd; padding: .15rem .4rem; vertical-align: top; }
 table.log td:first-child { text-align: right; white-space: nowrap; } table.log td:nth-child(2) { white-space: nowrap; }
 tr.ev-stall td, tr.ev-reject td, tr.ev-fault td { background: #fee; font-weight: bold; } tr.ev-done td { background: #efe; font-weight: bold; }
 </style>
 </head>
 <body>
-<h1>A file that survives a broken network</h1>
-<p class="lead">We downloaded a song from 3 computers on the FIPS mesh, unplugged one partway through, and the file still arrived perfect.</p>
+<h1>Resumable audio download over FIPS</h1>
+<p>Two real runs of the same test. One client node pulled a 7.9 MB audio file from three FIPS mesh nodes (n1, n2, n3) in 31 chunks of 256 KiB. Every chunk was checked against a sha256 from the <a href="manifest.json">manifest</a> before it was kept, and the whole file was checked at the end. Each node's send speed was capped (about 2.4, 1.6 and 1.0 Mbit/s) so the fastest-first choice is easy to see. The audio was generated for this test and is CC0.</p>
+<ul><li><a href="#http">Run 1: HTTP Range over FIPS</a></li><li><a href="#datagram">Run 2: FIPS native datagram API</a></li></ul>
 
-<div class="pic" aria-label="Diagram: three nodes send pieces of the file to one computer">
-<div class="nodes">
-<div class="node n1"><strong>Node 1</strong><span>fastest</span><span>sent 8 pieces, then unplugged</span></div>
-<div class="node n2"><strong>Node 2</strong><span>medium</span><span>sent 9 pieces, one bad on purpose</span></div>
-<div class="node n3"><strong>Node 3</strong><span>slowest</span><span>sent 14 pieces</span></div>
-</div>
-<div class="arrow" aria-hidden="true"><span>↓</span><span>↓</span><span>↓</span></div>
-<div class="client"><strong>Our computer</strong> put the song back together from 31 pieces:</div>
-<div class="bar"><i class="c n1" title="chunk 0: from n1"></i><i class="c n2" title="chunk 1: from n2"></i><i class="c n3" title="chunk 2: from n3"></i><i class="c n1" title="chunk 3: from n1"></i><i class="c n1" title="chunk 4: from n1"></i><i class="c n1" title="chunk 5: from n1"></i><i class="c n1" title="chunk 6: from n1"></i><i class="c n1" title="chunk 7: from n1"></i><i class="c n1" title="chunk 8: from n1"></i><i class="c n1" title="chunk 9: from n1"></i><i class="c n2 x" title="chunk 10: from n2"></i><i class="c n2" title="chunk 11: from n2"></i><i class="c n2" title="chunk 12: from n2"></i><i class="c n2" title="chunk 13: from n2"></i><i class="c n2" title="chunk 14: from n2"></i><i class="c n2" title="chunk 15: from n2"></i><i class="c n3 x" title="chunk 16: from n3"></i><i class="c n3" title="chunk 17: from n3"></i><i class="c n3" title="chunk 18: from n3"></i><i class="c n3" title="chunk 19: from n3"></i><i class="c n3" title="chunk 20: from n3"></i><i class="c n3" title="chunk 21: from n3"></i><i class="c n3" title="chunk 22: from n3"></i><i class="c n3" title="chunk 23: from n3"></i><i class="c n3" title="chunk 24: from n3"></i><i class="c n3" title="chunk 25: from n3"></i><i class="c n3" title="chunk 26: from n3"></i><i class="c n3 x" title="chunk 27: from n3"></i><i class="c n3" title="chunk 28: from n3"></i><i class="c n2" title="chunk 29: from n2"></i><i class="c n2" title="chunk 30: from n2"></i></div>
-<div class="marks"><span style="grid-column:11"><b>1</b></span><span style="grid-column:17"><b>2</b></span><span style="grid-column:28"><b>3</b></span></div>
-<ol class="notes">
-<li><b>1</b> Node 1 unplugged here. Node 2 picked up the same piece.</li>
-<li><b>2</b> Node 2 sent a bad piece. It was caught and fetched again from node 3.</li>
-<li><b>3</b> Node 1 was tried again, still unplugged. Node 3 sent that piece instead.</li>
-</ol>
-<p class="key"><span class="sw n1"></span>from node 1 <span class="sw n2"></span>from node 2 <span class="sw n3"></span>from node 3</p>
-</div>
-
-<p class="big">✅ File is identical to the original (fingerprint matches)</p>
-<audio controls preload="none" src="audio.wav"></audio>
-<p class="small"><a href="audio.wav">Download the song</a> (made for this test, free to use)</p>
-
-<h2>What happened, in three steps</h2>
-<ol class="steps">
-<li><strong>What we did.</strong> We cut a 3-minute song into 31 pieces and asked three computers on the FIPS mesh for them, always taking the next piece from whichever was fastest. Every piece has a fingerprint, so a wrong one can be spotted.</li>
-<li><strong>What broke.</strong> Partway through, we unplugged node 1 while it was sending a piece. Later, node 2 sent a piece with the wrong contents on purpose.</li>
-<li><strong>How it recovered.</strong> When node 1 went silent, the download waited 4 seconds, threw away the half-piece and asked node 2. When node 2's piece failed its fingerprint check, it was thrown away and fetched from node 3. The finished file matches the original exactly. The whole download took under a minute.</li>
-</ol>
-
-<details class="tech">
-<summary>Technical details</summary>
-<p>Run captured 2026-12-12 13:08 UTC. One client node pulled a 7.9 MB WAV from three FIPS mesh nodes (n1, n2, n3) in 31 chunks of 256 KiB, using HTTP Range requests over the mesh. Each chunk was checked against a sha256 from the manifest before it was kept. n1's FIPS daemon was stopped while it was sending chunk 10; n2 was set to send a wrong chunk 16. Send speeds were capped (about 2.4, 1.6 and 1.0 Mbit/s) so the fastest-first choice is easy to see. A stall is no bytes for 4 s; a stalled or bad node is benched for 30 s.</p>
-<h3>Result</h3>
+<section id="http">
+<h2>Run 1: HTTP Range over FIPS</h2>
+<p>Captured 2026-12-12 13:08 UTC. Each chunk was one HTTP <code>Range</code> request over TCP, sent to the node's mesh address through the FIPS IPv6 adapter.</p>
+<p>During the run, n1's FIPS daemon was stopped while it was sending chunk 10. n2 was set up to send one wrong chunk on purpose. The client found the problems and finished from the other nodes.</p>
 <p class="ok">Whole-file sha256 matches the manifest.</p>
 <p>Manifest: <code>2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157</code><br>Downloaded: <code>2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157</code></p>
-<p>2 stalls (no bytes for 4 s), 1 chunk rejected for a wrong hash, 56.4 s in total.</p>
-
-<p><a href="manifest.json">manifest.json</a> · <a href="run.jsonl">raw log</a></p>
-
+<p>2 stalls (nothing received for 4 s), 1 chunk rejected for a wrong hash, 56.4 s in total.</p>
+<h3>Listen to the file this run downloaded</h3>
+<audio controls preload="none" src="audio.wav"></audio>
+<p><a href="audio.wav">audio.wav</a> · <a href="run.jsonl">raw log</a></p>
 <h3>Where each chunk came from</h3>
-<p class="key"><span style="background:#cfe2ff">n1 8</span><span style="background:#ffe1b3">n2 9</span><span style="background:#d4f0d4">n3 14</span> * = another node failed this chunk first</p>
+<p class="key"><span class="n1">n1 8</span><span class="n2">n2 9</span><span class="n3">n3 14</span> * = another node failed this chunk first</p>
 <div class="wrap"><table class="map"><tr><td class="n1" title="chunk 0: from n1">0</td><td class="n2" title="chunk 1: from n2">1</td><td class="n3" title="chunk 2: from n3">2</td><td class="n1" title="chunk 3: from n1">3</td><td class="n1" title="chunk 4: from n1">4</td><td class="n1" title="chunk 5: from n1">5</td><td class="n1" title="chunk 6: from n1">6</td><td class="n1" title="chunk 7: from n1">7</td><td class="n1" title="chunk 8: from n1">8</td><td class="n1" title="chunk 9: from n1">9</td><td class="n2 hit" title="chunk 10: from n2 after n1 stall">10*</td><td class="n2" title="chunk 11: from n2">11</td><td class="n2" title="chunk 12: from n2">12</td><td class="n2" title="chunk 13: from n2">13</td><td class="n2" title="chunk 14: from n2">14</td><td class="n2" title="chunk 15: from n2">15</td><td class="n3 hit" title="chunk 16: from n3 after n2 reject">16*</td><td class="n3" title="chunk 17: from n3">17</td><td class="n3" title="chunk 18: from n3">18</td><td class="n3" title="chunk 19: from n3">19</td><td class="n3" title="chunk 20: from n3">20</td><td class="n3" title="chunk 21: from n3">21</td><td class="n3" title="chunk 22: from n3">22</td><td class="n3" title="chunk 23: from n3">23</td><td class="n3" title="chunk 24: from n3">24</td><td class="n3" title="chunk 25: from n3">25</td><td class="n3" title="chunk 26: from n3">26</td><td class="n3 hit" title="chunk 27: from n3 after n1 stall">27*</td><td class="n3" title="chunk 28: from n3">28</td><td class="n2" title="chunk 29: from n2">29</td><td class="n2" title="chunk 30: from n2">30</td></tr></table></div>
-
 <h3>Every choice and its reason</h3>
 <p>Times are seconds from the start of the run.</p>
 <div class="wrap"><table class="log">
@@ -166,10 +114,101 @@ tr.ev-stall td, tr.ev-reject td, tr.ev-fault td { background: #fee; font-weight:
 <tr class="ev-ok"><td>56.39</td><td>ok</td><td>chunk 30 from n2: 73724 B in 392 ms (1505 kbit/s), sha256 ok [31/31]</td></tr>
 <tr class="ev-done"><td>56.40</td><td>done</td><td>whole-file sha256 2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157 matches manifest (7938044 bytes, 31 chunks)</td></tr>
 </table></div>
+</section>
 
-</details>
-
+<section id="datagram">
+<h2>Run 2: FIPS native datagram API</h2>
+<p>Captured 2026-12-12 13:27 UTC. No HTTP, no TCP connection between the two programs and no IPv6 adapter. The client opened one datagram flow per node with the FIPS native datagram API, addressed by public key and port. That API does not promise delivery or order, so the client does its own chunking, acks and retransmit. Each chunk is cut into fragments that fit one datagram. The client asks a node for up to 16 missing fragments at a time, and every request carries a bitmap of the fragments it already holds (its ack). Anything still missing when the request's timer runs out is asked for again (the retransmit).</p>
+<p>During the run, n1's FIPS daemon was stopped while it was sending chunk 10. n2 was set up to send one wrong chunk on purpose. The client node had a direct FIPS link to each serving node, and in this run those links were carried over TCP, so the mesh itself lost nothing. To exercise the retransmit, each node skipped 2% of fragments on purpose. The client found the problems and finished from the other nodes.</p>
+<p class="ok">Whole-file sha256 matches the manifest.</p>
+<p>Manifest: <code>2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157</code><br>Downloaded: <code>2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157</code></p>
+<p>2 stalls (nothing received for 4 s), 1 chunk rejected for a wrong hash, 80.4 s in total. 6,450 data datagrams kept, 131 fragments retransmitted.</p>
+<h3>Listen to the file this run downloaded</h3>
+<audio controls preload="none" src="audio-dgram.wav"></audio>
+<p><a href="audio-dgram.wav">audio-dgram.wav</a> · <a href="run-dgram.jsonl">raw log</a></p>
+<h3>Where each chunk came from</h3>
+<p class="key"><span class="n1">n1 8</span><span class="n2">n2 12</span><span class="n3">n3 11</span> * = another node failed this chunk first</p>
+<div class="wrap"><table class="map"><tr><td class="n1" title="chunk 0: from n1">0</td><td class="n2" title="chunk 1: from n2">1</td><td class="n3" title="chunk 2: from n3">2</td><td class="n1" title="chunk 3: from n1">3</td><td class="n1" title="chunk 4: from n1">4</td><td class="n1" title="chunk 5: from n1">5</td><td class="n1" title="chunk 6: from n1">6</td><td class="n1" title="chunk 7: from n1">7</td><td class="n1" title="chunk 8: from n1">8</td><td class="n1" title="chunk 9: from n1">9</td><td class="n2 hit" title="chunk 10: from n2 after n1 stall">10*</td><td class="n2" title="chunk 11: from n2">11</td><td class="n2" title="chunk 12: from n2">12</td><td class="n2" title="chunk 13: from n2">13</td><td class="n2" title="chunk 14: from n2">14</td><td class="n2" title="chunk 15: from n2">15</td><td class="n3 hit" title="chunk 16: from n3 after n2 reject">16*</td><td class="n3" title="chunk 17: from n3">17</td><td class="n3" title="chunk 18: from n3">18</td><td class="n3" title="chunk 19: from n3">19</td><td class="n3" title="chunk 20: from n3">20</td><td class="n3" title="chunk 21: from n3">21</td><td class="n3 hit" title="chunk 22: from n3 after n1 stall">22*</td><td class="n3" title="chunk 23: from n3">23</td><td class="n3" title="chunk 24: from n3">24</td><td class="n3" title="chunk 25: from n3">25</td><td class="n2" title="chunk 26: from n2">26</td><td class="n2" title="chunk 27: from n2">27</td><td class="n2" title="chunk 28: from n2">28</td><td class="n2" title="chunk 29: from n2">29</td><td class="n2" title="chunk 30: from n2">30</td></tr></table></div>
+<h3>Every choice and its reason</h3>
+<p>Times are seconds from the start of the run.</p>
+<div class="wrap"><table class="log">
+<tr class="ev-start"><td>0.00</td><td>start</td><td>sources: n1=npub13pwjza4…:4242 n2=npub122xs48m…:4242 n3=npub1z4792hv…:4242; stall=4s; transport: FIPS native datagram API</td></tr>
+<tr class="ev-manifest"><td>0.09</td><td>manifest</td><td>n1: manifest ok in 90 ms over datagrams (sha256 2ce8338cade9dad5…, 31 chunks of 262144, max_payload 1247)</td></tr>
+<tr class="ev-manifest"><td>0.18</td><td>manifest</td><td>n2: manifest ok in 89 ms over datagrams (sha256 2ce8338cade9dad5…, 31 chunks of 262144, max_payload 1247)</td></tr>
+<tr class="ev-manifest"><td>0.27</td><td>manifest</td><td>n3: manifest ok in 89 ms over datagrams (sha256 2ce8338cade9dad5…, 31 chunks of 262144, max_payload 1247)</td></tr>
+<tr class="ev-choose"><td>0.28</td><td>choose</td><td>chunk 0 -&gt; n1: measure: n1 not tested yet (n1:untested, n2:untested, n3:untested)</td></tr>
+<tr class="ev-ok"><td>1.72</td><td>ok</td><td>chunk 0 from n1: 262144 B as 213 datagrams in 14 requests, 1 fragment retransmitted, 1438 ms (1458 kbit/s), sha256 ok [1/31]</td></tr>
+<tr class="ev-choose"><td>1.72</td><td>choose</td><td>chunk 1 -&gt; n2: measure: n2 not tested yet (n1:1458 kbit/s, n2:untested, n3:untested)</td></tr>
+<tr class="ev-ok"><td>3.81</td><td>ok</td><td>chunk 1 from n2: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 2089 ms (1004 kbit/s), sha256 ok [2/31]</td></tr>
+<tr class="ev-choose"><td>3.81</td><td>choose</td><td>chunk 2 -&gt; n3: measure: n3 not tested yet (n1:1458 kbit/s, n2:1004 kbit/s, n3:untested)</td></tr>
+<tr class="ev-ok"><td>6.94</td><td>ok</td><td>chunk 2 from n3: 262144 B as 213 datagrams in 15 requests, 9 fragments retransmitted, 3131 ms (670 kbit/s), sha256 ok [3/31]</td></tr>
+<tr class="ev-choose"><td>6.94</td><td>choose</td><td>chunk 3 -&gt; n1: fastest healthy: n1 1458 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>9.02</td><td>ok</td><td>chunk 3 from n1: 262144 B as 213 datagrams in 14 requests, 5 fragments retransmitted, 2078 ms (1009 kbit/s), sha256 ok [4/31]</td></tr>
+<tr class="ev-choose"><td>9.02</td><td>choose</td><td>chunk 4 -&gt; n1: fastest healthy: n1 1234 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>10.61</td><td>ok</td><td>chunk 4 from n1: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 1592 ms (1317 kbit/s), sha256 ok [5/31]</td></tr>
+<tr class="ev-choose"><td>10.61</td><td>choose</td><td>chunk 5 -&gt; n1: fastest healthy: n1 1276 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>12.21</td><td>ok</td><td>chunk 5 from n1: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 1590 ms (1319 kbit/s), sha256 ok [6/31]</td></tr>
+<tr class="ev-choose"><td>12.21</td><td>choose</td><td>chunk 6 -&gt; n1: fastest healthy: n1 1297 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>13.79</td><td>ok</td><td>chunk 6 from n1: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 1587 ms (1321 kbit/s), sha256 ok [7/31]</td></tr>
+<tr class="ev-choose"><td>13.79</td><td>choose</td><td>chunk 7 -&gt; n1: fastest healthy: n1 1309 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>15.56</td><td>ok</td><td>chunk 7 from n1: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 1762 ms (1190 kbit/s), sha256 ok [8/31]</td></tr>
+<tr class="ev-choose"><td>15.56</td><td>choose</td><td>chunk 8 -&gt; n1: fastest healthy: n1 1250 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>17.15</td><td>ok</td><td>chunk 8 from n1: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 1592 ms (1317 kbit/s), sha256 ok [9/31]</td></tr>
+<tr class="ev-choose"><td>17.15</td><td>choose</td><td>chunk 9 -&gt; n1: fastest healthy: n1 1284 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-ok"><td>19.06</td><td>ok</td><td>chunk 9 from n1: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 1911 ms (1097 kbit/s), sha256 ok [10/31]</td></tr>
+<tr class="ev-choose"><td>19.06</td><td>choose</td><td>chunk 10 -&gt; n1: fastest healthy: n1 1190 kbit/s vs n2 1004 kbit/s, n3 670 kbit/s</td></tr>
+<tr class="ev-fault"><td>19.46</td><td>fault</td><td>demo: stopped the FIPS daemon of n1 while it was serving chunk 10</td></tr>
+<tr class="ev-stall"><td>23.54</td><td>stall</td><td>chunk 10 from n1: no datagrams for 4s -&gt; drop partial chunk, bench n1 30s, switch source</td></tr>
+<tr class="ev-choose"><td>23.54</td><td>choose</td><td>chunk 10 -&gt; n2: fastest healthy: n2 1004 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>25.75</td><td>ok</td><td>chunk 10 from n2: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 2216 ms (946 kbit/s), sha256 ok [11/31]</td></tr>
+<tr class="ev-choose"><td>25.75</td><td>choose</td><td>chunk 11 -&gt; n2: fastest healthy: n2 975 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>28.30</td><td>ok</td><td>chunk 11 from n2: 262144 B as 213 datagrams in 15 requests, 8 fragments retransmitted, 2539 ms (826 kbit/s), sha256 ok [12/31]</td></tr>
+<tr class="ev-choose"><td>28.30</td><td>choose</td><td>chunk 12 -&gt; n2: fastest healthy: n2 901 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>30.72</td><td>ok</td><td>chunk 12 from n2: 262144 B as 213 datagrams in 15 requests, 7 fragments retransmitted, 2416 ms (868 kbit/s), sha256 ok [13/31]</td></tr>
+<tr class="ev-choose"><td>30.72</td><td>choose</td><td>chunk 13 -&gt; n2: fastest healthy: n2 884 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>32.93</td><td>ok</td><td>chunk 13 from n2: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 2209 ms (949 kbit/s), sha256 ok [14/31]</td></tr>
+<tr class="ev-choose"><td>32.93</td><td>choose</td><td>chunk 14 -&gt; n2: fastest healthy: n2 917 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>35.15</td><td>ok</td><td>chunk 14 from n2: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 2212 ms (948 kbit/s), sha256 ok [15/31]</td></tr>
+<tr class="ev-choose"><td>35.15</td><td>choose</td><td>chunk 15 -&gt; n2: fastest healthy: n2 932 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>37.37</td><td>ok</td><td>chunk 15 from n2: 262144 B as 213 datagrams in 14 requests, 5 fragments retransmitted, 2219 ms (945 kbit/s), sha256 ok [16/31]</td></tr>
+<tr class="ev-choose"><td>37.37</td><td>choose</td><td>chunk 16 -&gt; n2: fastest healthy: n2 939 kbit/s vs n3 670 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-reject"><td>39.71</td><td>reject</td><td>chunk 16 from n2: sha256 dff1f4cd87ab… != manifest daae86893bed… -&gt; rejected, bench n2 30s</td></tr>
+<tr class="ev-choose"><td>39.72</td><td>choose</td><td>chunk 16 -&gt; n3: fastest healthy: n3 670 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>42.23</td><td>ok</td><td>chunk 16 from n3: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 2511 ms (835 kbit/s), sha256 ok [17/31]</td></tr>
+<tr class="ev-choose"><td>42.23</td><td>choose</td><td>chunk 17 -&gt; n3: fastest healthy: n3 752 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>45.14</td><td>ok</td><td>chunk 17 from n3: 262144 B as 213 datagrams in 14 requests, 7 fragments retransmitted, 2914 ms (720 kbit/s), sha256 ok [18/31]</td></tr>
+<tr class="ev-choose"><td>45.14</td><td>choose</td><td>chunk 18 -&gt; n3: fastest healthy: n3 736 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>48.00</td><td>ok</td><td>chunk 18 from n3: 262144 B as 213 datagrams in 14 requests, 8 fragments retransmitted, 2853 ms (735 kbit/s), sha256 ok [19/31]</td></tr>
+<tr class="ev-choose"><td>48.00</td><td>choose</td><td>chunk 19 -&gt; n3: fastest healthy: n3 736 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>50.94</td><td>ok</td><td>chunk 19 from n3: 262144 B as 213 datagrams in 14 requests, 9 fragments retransmitted, 2933 ms (715 kbit/s), sha256 ok [20/31]</td></tr>
+<tr class="ev-choose"><td>50.94</td><td>choose</td><td>chunk 20 -&gt; n3: fastest healthy: n3 725 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>53.52</td><td>ok</td><td>chunk 20 from n3: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 2584 ms (812 kbit/s), sha256 ok [21/31]</td></tr>
+<tr class="ev-choose"><td>53.52</td><td>choose</td><td>chunk 21 -&gt; n3: fastest healthy: n3 768 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>56.44</td><td>ok</td><td>chunk 21 from n3: 262144 B as 213 datagrams in 15 requests, 5 fragments retransmitted, 2916 ms (719 kbit/s), sha256 ok [22/31]</td></tr>
+<tr class="ev-choose"><td>56.44</td><td>choose</td><td>chunk 22 -&gt; n1: n1 is off the bench, trying it again; fastest healthy: n1 1190 kbit/s vs n3 744 kbit/s; benched: n2 (bad hash)</td></tr>
+<tr class="ev-stall"><td>60.44</td><td>stall</td><td>chunk 22 from n1: no datagrams for 4s -&gt; drop partial chunk, bench n1 30s, switch source</td></tr>
+<tr class="ev-choose"><td>60.44</td><td>choose</td><td>chunk 22 -&gt; n3: fastest healthy: n3 744 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>63.16</td><td>ok</td><td>chunk 22 from n3: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 2711 ms (774 kbit/s), sha256 ok [23/31]</td></tr>
+<tr class="ev-choose"><td>63.16</td><td>choose</td><td>chunk 23 -&gt; n3: fastest healthy: n3 759 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>66.14</td><td>ok</td><td>chunk 23 from n3: 262144 B as 213 datagrams in 15 requests, 6 fragments retransmitted, 2986 ms (702 kbit/s), sha256 ok [24/31]</td></tr>
+<tr class="ev-choose"><td>66.14</td><td>choose</td><td>chunk 24 -&gt; n3: fastest healthy: n3 731 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>68.73</td><td>ok</td><td>chunk 24 from n3: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 2585 ms (811 kbit/s), sha256 ok [25/31]</td></tr>
+<tr class="ev-choose"><td>68.73</td><td>choose</td><td>chunk 25 -&gt; n3: fastest healthy: n3 771 kbit/s; benched: n1 (stalled), n2 (bad hash)</td></tr>
+<tr class="ev-ok"><td>71.31</td><td>ok</td><td>chunk 25 from n3: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 2583 ms (812 kbit/s), sha256 ok [26/31]</td></tr>
+<tr class="ev-choose"><td>71.31</td><td>choose</td><td>chunk 26 -&gt; n2: n2 is off the bench, trying it again; fastest healthy: n2 939 kbit/s vs n3 791 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>73.53</td><td>ok</td><td>chunk 26 from n2: 262144 B as 213 datagrams in 14 requests, 5 fragments retransmitted, 2218 ms (946 kbit/s), sha256 ok [27/31]</td></tr>
+<tr class="ev-choose"><td>73.53</td><td>choose</td><td>chunk 27 -&gt; n2: fastest healthy: n2 942 kbit/s vs n3 791 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>75.64</td><td>ok</td><td>chunk 27 from n2: 262144 B as 213 datagrams in 14 requests, 4 fragments retransmitted, 2093 ms (1002 kbit/s), sha256 ok [28/31]</td></tr>
+<tr class="ev-choose"><td>75.64</td><td>choose</td><td>chunk 28 -&gt; n2: fastest healthy: n2 972 kbit/s vs n3 791 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>77.72</td><td>ok</td><td>chunk 28 from n2: 262144 B as 213 datagrams in 14 requests, 3 fragments retransmitted, 2080 ms (1008 kbit/s), sha256 ok [29/31]</td></tr>
+<tr class="ev-choose"><td>77.72</td><td>choose</td><td>chunk 29 -&gt; n2: fastest healthy: n2 990 kbit/s vs n3 791 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>79.67</td><td>ok</td><td>chunk 29 from n2: 262144 B as 213 datagrams in 14 requests, 2 fragments retransmitted, 1950 ms (1075 kbit/s), sha256 ok [30/31]</td></tr>
+<tr class="ev-choose"><td>79.67</td><td>choose</td><td>chunk 30 -&gt; n2: fastest healthy: n2 1033 kbit/s vs n3 791 kbit/s; benched: n1 (stalled)</td></tr>
+<tr class="ev-ok"><td>80.42</td><td>ok</td><td>chunk 30 from n2: 73724 B as 60 datagrams in 4 requests, 3 fragments retransmitted, 746 ms (791 kbit/s), sha256 ok [31/31]</td></tr>
+<tr class="ev-done"><td>80.42</td><td>done</td><td>whole-file sha256 2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157 matches manifest (7938044 bytes, 31 chunks; 131 fragments retransmitted in total)</td></tr>
+</table></div>
+</section>
 <h2>Code</h2>
-<p><a href="https://github.com/btcforplebs/fips-audio-resume">github.com/btcforplebs/fips-audio-resume</a> (MIT). The README shows how to run it and how to repeat the stop-a-node test.</p>
+<p><a href="https://github.com/btcforplebs/fips-audio-resume">github.com/btcforplebs/fips-audio-resume</a> (MIT). The README shows how to run both and how to repeat the stop-a-node test.</p>
 </body>
 </html>
