@@ -4,39 +4,91 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'">
-<title>Resumable audio download over FIPS</title>
+<title>A file that survives a broken network (FIPS)</title>
 <style>
-body { font: 16px/1.5 system-ui, sans-serif; color: #000; background: #fff; max-width: 60rem; margin: 0 auto; padding: 1rem; }
-a { color: #00e; } h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+body { font: 17px/1.5 system-ui, sans-serif; color: #111; background: #fff; max-width: 46rem; margin: 0 auto; padding: 1rem; }
+a { color: #0645ad; } h1 { font-size: 1.7rem; line-height: 1.2; margin: .5rem 0; } h2 { font-size: 1.2rem; margin-top: 2rem; } h3 { font-size: 1.05rem; margin-top: 1.5rem; }
+.lead { font-size: 1.2rem; margin: 0 0 1.25rem; }
+.pic { border: 2px solid #111; padding: 1rem; }
+.nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.node { padding: .5rem; border: 2px solid #111; font-size: .85rem; line-height: 1.3; }
+.node strong { display: block; font-size: 1rem; } .node span { display: block; }
+.n1 { background: #7fb2ff; } .n2 { background: #ffc266; } .n3 { background: #7fd68a; }
+.arrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; text-align: center; font-size: 1.4rem; margin: .25rem 0; }
+.client { font-size: .95rem; margin-bottom: .4rem; }
+.bar, .marks { display: grid; grid-template-columns: repeat(31, 1fr); gap: 2px; }
+.bar i { display: block; height: 2.2rem; }
+.bar i.x { outline: 3px solid #111; outline-offset: -3px; }
+.marks b, .notes b { display: inline-block; width: 1.3rem; height: 1.3rem; line-height: 1.3rem; border-radius: 50%; background: #111; color: #fff; text-align: center; font-size: .75rem; }
+.marks { height: 1.7rem; } .marks span { position: relative; } .marks b { position: absolute; top: .3rem; left: 50%; transform: translateX(-50%); }
+.notes { list-style: none; padding: 0; margin: .75rem 0 0; font-size: .95rem; } .notes li { margin: .3rem 0; padding-left: 1.8rem; text-indent: -1.8rem; } .notes b { margin-right: .5rem; text-indent: 0; }
+.key { font-size: .85rem; margin: .75rem 0 0; } .sw { display: inline-block; width: .9rem; height: .9rem; vertical-align: -2px; margin: 0 .2rem 0 .6rem; } .sw:first-child { margin-left: 0; }
+.big { font-size: 1.35rem; font-weight: bold; margin: 1.5rem 0 .75rem; }
+audio { width: 100%; } .small { font-size: .9rem; }
+.steps li { margin: .6rem 0; }
+details.tech { margin-top: 2rem; border-top: 2px solid #111; padding-top: .75rem; }
+details.tech summary { font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+@media (max-width: 520px) { body { font-size: 16px; } h1 { font-size: 1.4rem; } .lead { font-size: 1.05rem; } .pic { padding: .6rem; } .node { font-size: .78rem; padding: .4rem; } .bar i { height: 1.8rem; } .marks b { width: 1.1rem; height: 1.1rem; line-height: 1.1rem; font-size: .65rem; } }
+
+
 code, .log { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; } p code { word-break: break-all; }
-.ok { color: #060; font-weight: bold; } audio { width: 100%; }
+.ok { color: #060; font-weight: bold; } 
 table.map { border-collapse: collapse; margin: .5rem 0; } table.map td { border: 1px solid #000; width: 1.9rem; height: 1.9rem; text-align: center; font-size: .75rem; }
 td.n1 { background: #cfe2ff; } td.n2 { background: #ffe1b3; } td.n3 { background: #d4f0d4; } td.hit { font-weight: bold; text-decoration: underline; }
-.key span { display: inline-block; padding: 0 .4rem; border: 1px solid #000; margin-right: .4rem; }
+details .key span { display: inline-block; padding: 0 .4rem; border: 1px solid #000; margin-right: .4rem; }
 .wrap { overflow-x: auto; } table.log { border-collapse: collapse; width: 100%; } table.log td { border-top: 1px solid #ddd; padding: .15rem .4rem; vertical-align: top; }
 table.log td:first-child { text-align: right; white-space: nowrap; } table.log td:nth-child(2) { white-space: nowrap; }
 tr.ev-stall td, tr.ev-reject td, tr.ev-fault td { background: #fee; font-weight: bold; } tr.ev-done td { background: #efe; font-weight: bold; }
 </style>
 </head>
 <body>
-<h1>Resumable audio download over FIPS</h1>
-<p>A real run, captured 2026-12-12 13:08 UTC. One client node pulled a 7.9 MB audio file from three FIPS mesh nodes (n1, n2, n3) in 31 chunks of 256 KiB, using HTTP Range requests over the mesh. Every chunk was checked against a sha256 from the manifest before it was kept.</p>
-<p>During the run, n1's FIPS daemon was stopped while it was sending chunk 10. n2 was set up to send one wrong chunk on purpose. The client found both and finished from the other nodes. Each node's send speed was capped (about 2.4, 1.6 and 1.0 Mbit/s) so the fastest-first choice is easy to see.</p>
+<h1>A file that survives a broken network</h1>
+<p class="lead">We downloaded a song from 3 computers on the FIPS mesh, unplugged one partway through, and the file still arrived perfect.</p>
 
-<h2>Result</h2>
+<div class="pic" aria-label="Diagram: three nodes send pieces of the file to one computer">
+<div class="nodes">
+<div class="node n1"><strong>Node 1</strong><span>fastest</span><span>sent 8 pieces, then unplugged</span></div>
+<div class="node n2"><strong>Node 2</strong><span>medium</span><span>sent 9 pieces, one bad on purpose</span></div>
+<div class="node n3"><strong>Node 3</strong><span>slowest</span><span>sent 14 pieces</span></div>
+</div>
+<div class="arrow" aria-hidden="true"><span>↓</span><span>↓</span><span>↓</span></div>
+<div class="client"><strong>Our computer</strong> put the song back together from 31 pieces:</div>
+<div class="bar"><i class="c n1" title="chunk 0: from n1"></i><i class="c n2" title="chunk 1: from n2"></i><i class="c n3" title="chunk 2: from n3"></i><i class="c n1" title="chunk 3: from n1"></i><i class="c n1" title="chunk 4: from n1"></i><i class="c n1" title="chunk 5: from n1"></i><i class="c n1" title="chunk 6: from n1"></i><i class="c n1" title="chunk 7: from n1"></i><i class="c n1" title="chunk 8: from n1"></i><i class="c n1" title="chunk 9: from n1"></i><i class="c n2 x" title="chunk 10: from n2"></i><i class="c n2" title="chunk 11: from n2"></i><i class="c n2" title="chunk 12: from n2"></i><i class="c n2" title="chunk 13: from n2"></i><i class="c n2" title="chunk 14: from n2"></i><i class="c n2" title="chunk 15: from n2"></i><i class="c n3 x" title="chunk 16: from n3"></i><i class="c n3" title="chunk 17: from n3"></i><i class="c n3" title="chunk 18: from n3"></i><i class="c n3" title="chunk 19: from n3"></i><i class="c n3" title="chunk 20: from n3"></i><i class="c n3" title="chunk 21: from n3"></i><i class="c n3" title="chunk 22: from n3"></i><i class="c n3" title="chunk 23: from n3"></i><i class="c n3" title="chunk 24: from n3"></i><i class="c n3" title="chunk 25: from n3"></i><i class="c n3" title="chunk 26: from n3"></i><i class="c n3 x" title="chunk 27: from n3"></i><i class="c n3" title="chunk 28: from n3"></i><i class="c n2" title="chunk 29: from n2"></i><i class="c n2" title="chunk 30: from n2"></i></div>
+<div class="marks"><span style="grid-column:11"><b>1</b></span><span style="grid-column:17"><b>2</b></span><span style="grid-column:28"><b>3</b></span></div>
+<ol class="notes">
+<li><b>1</b> Node 1 unplugged here. Node 2 picked up the same piece.</li>
+<li><b>2</b> Node 2 sent a bad piece. It was caught and fetched again from node 3.</li>
+<li><b>3</b> Node 1 was tried again, still unplugged. Node 3 sent that piece instead.</li>
+</ol>
+<p class="key"><span class="sw n1"></span>from node 1 <span class="sw n2"></span>from node 2 <span class="sw n3"></span>from node 3</p>
+</div>
+
+<p class="big">✅ File is identical to the original (fingerprint matches)</p>
+<audio controls preload="none" src="audio.wav"></audio>
+<p class="small"><a href="audio.wav">Download the song</a> (made for this test, free to use)</p>
+
+<h2>What happened, in three steps</h2>
+<ol class="steps">
+<li><strong>What we did.</strong> We cut a 3-minute song into 31 pieces and asked three computers on the FIPS mesh for them, always taking the next piece from whichever was fastest. Every piece has a fingerprint, so a wrong one can be spotted.</li>
+<li><strong>What broke.</strong> Partway through, we unplugged node 1 while it was sending a piece. Later, node 2 sent a piece with the wrong contents on purpose.</li>
+<li><strong>How it recovered.</strong> When node 1 went silent, the download waited 4 seconds, threw away the half-piece and asked node 2. When node 2's piece failed its fingerprint check, it was thrown away and fetched from node 3. The finished file matches the original exactly. The whole download took under a minute.</li>
+</ol>
+
+<details class="tech">
+<summary>Technical details</summary>
+<p>Run captured 2026-12-12 13:08 UTC. One client node pulled a 7.9 MB WAV from three FIPS mesh nodes (n1, n2, n3) in 31 chunks of 256 KiB, using HTTP Range requests over the mesh. Each chunk was checked against a sha256 from the manifest before it was kept. n1's FIPS daemon was stopped while it was sending chunk 10; n2 was set to send a wrong chunk 16. Send speeds were capped (about 2.4, 1.6 and 1.0 Mbit/s) so the fastest-first choice is easy to see. A stall is no bytes for 4 s; a stalled or bad node is benched for 30 s.</p>
+<h3>Result</h3>
 <p class="ok">Whole-file sha256 matches the manifest.</p>
 <p>Manifest: <code>2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157</code><br>Downloaded: <code>2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157</code></p>
 <p>2 stalls (no bytes for 4 s), 1 chunk rejected for a wrong hash, 56.4 s in total.</p>
 
-<h2>Listen to the downloaded file</h2>
-<audio controls preload="none" src="audio.wav"></audio>
-<p><a href="audio.wav">audio.wav</a> (generated for this test, CC0) · <a href="manifest.json">manifest.json</a> · <a href="run.jsonl">raw log</a></p>
+<p><a href="manifest.json">manifest.json</a> · <a href="run.jsonl">raw log</a></p>
 
-<h2>Where each chunk came from</h2>
+<h3>Where each chunk came from</h3>
 <p class="key"><span style="background:#cfe2ff">n1 8</span><span style="background:#ffe1b3">n2 9</span><span style="background:#d4f0d4">n3 14</span> * = another node failed this chunk first</p>
 <div class="wrap"><table class="map"><tr><td class="n1" title="chunk 0: from n1">0</td><td class="n2" title="chunk 1: from n2">1</td><td class="n3" title="chunk 2: from n3">2</td><td class="n1" title="chunk 3: from n1">3</td><td class="n1" title="chunk 4: from n1">4</td><td class="n1" title="chunk 5: from n1">5</td><td class="n1" title="chunk 6: from n1">6</td><td class="n1" title="chunk 7: from n1">7</td><td class="n1" title="chunk 8: from n1">8</td><td class="n1" title="chunk 9: from n1">9</td><td class="n2 hit" title="chunk 10: from n2 after n1 stall">10*</td><td class="n2" title="chunk 11: from n2">11</td><td class="n2" title="chunk 12: from n2">12</td><td class="n2" title="chunk 13: from n2">13</td><td class="n2" title="chunk 14: from n2">14</td><td class="n2" title="chunk 15: from n2">15</td><td class="n3 hit" title="chunk 16: from n3 after n2 reject">16*</td><td class="n3" title="chunk 17: from n3">17</td><td class="n3" title="chunk 18: from n3">18</td><td class="n3" title="chunk 19: from n3">19</td><td class="n3" title="chunk 20: from n3">20</td><td class="n3" title="chunk 21: from n3">21</td><td class="n3" title="chunk 22: from n3">22</td><td class="n3" title="chunk 23: from n3">23</td><td class="n3" title="chunk 24: from n3">24</td><td class="n3" title="chunk 25: from n3">25</td><td class="n3" title="chunk 26: from n3">26</td><td class="n3 hit" title="chunk 27: from n3 after n1 stall">27*</td><td class="n3" title="chunk 28: from n3">28</td><td class="n2" title="chunk 29: from n2">29</td><td class="n2" title="chunk 30: from n2">30</td></tr></table></div>
 
-<h2>Every choice and its reason</h2>
+<h3>Every choice and its reason</h3>
 <p>Times are seconds from the start of the run.</p>
 <div class="wrap"><table class="log">
 <tr class="ev-start"><td>0.00</td><td>start</td><td>sources: n1=http://[fd4b:28ec:2503:d522:da07:1afb:4d6:6a9d]:8080 n2=http://[fdb3:f2a7:d3bb:a9fb:ed58:c3e2:d5ba:b4d1]:8080 n3=http://[fde0:841d:558:84fb:e31c:6cd2:f344:9df8]:8080; stall=4s</td></tr>
@@ -114,6 +166,8 @@ tr.ev-stall td, tr.ev-reject td, tr.ev-fault td { background: #fee; font-weight:
 <tr class="ev-ok"><td>56.39</td><td>ok</td><td>chunk 30 from n2: 73724 B in 392 ms (1505 kbit/s), sha256 ok [31/31]</td></tr>
 <tr class="ev-done"><td>56.40</td><td>done</td><td>whole-file sha256 2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157 matches manifest (7938044 bytes, 31 chunks)</td></tr>
 </table></div>
+
+</details>
 
 <h2>Code</h2>
 <p><a href="https://github.com/btcforplebs/fips-audio-resume">github.com/btcforplebs/fips-audio-resume</a> (MIT). The README shows how to run it and how to repeat the stop-a-node test.</p>
