@@ -1,0 +1,74 @@
+{"t":0,"at":"2026-12-12T13:08:25.180Z","ev":"start","msg":"sources: n1=http://[fd4b:28ec:2503:d522:da07:1afb:4d6:6a9d]:8080 n2=http://[fdb3:f2a7:d3bb:a9fb:ed58:c3e2:d5ba:b4d1]:8080 n3=http://[fde0:841d:558:84fb:e31c:6cd2:f344:9df8]:8080; stall=4s"}
+{"t":73,"at":"2026-12-12T13:08:25.253Z","ev":"manifest","msg":"n1: manifest ok in 71 ms (sha256 2ce8338cade9dad5…, 31 chunks of 262144)","source":"n1","rttMs":71}
+{"t":74,"at":"2026-12-12T13:08:25.254Z","ev":"manifest","msg":"n2: manifest ok in 66 ms (sha256 2ce8338cade9dad5…, 31 chunks of 262144)","source":"n2","rttMs":66}
+{"t":74,"at":"2026-12-12T13:08:25.254Z","ev":"manifest","msg":"n3: manifest ok in 66 ms (sha256 2ce8338cade9dad5…, 31 chunks of 262144)","source":"n3","rttMs":66}
+{"t":74,"at":"2026-12-12T13:08:25.254Z","ev":"choose","msg":"chunk 0 -> n1: measure: n1 not tested yet (n1:untested, n2:untested, n3:untested)","chunk":0,"source":"n1"}
+{"t":970,"at":"2026-12-12T13:08:26.150Z","ev":"ok","msg":"chunk 0 from n1: 262144 B in 887 ms (2364 kbit/s), sha256 ok [1/31]","chunk":0,"source":"n1","ms":887,"bytes":262144,"node":"n1"}
+{"t":970,"at":"2026-12-12T13:08:26.150Z","ev":"choose","msg":"chunk 1 -> n2: measure: n2 not tested yet (n1:2364 kbit/s, n2:untested, n3:untested)","chunk":1,"source":"n2"}
+{"t":2279,"at":"2026-12-12T13:08:27.459Z","ev":"ok","msg":"chunk 1 from n2: 262144 B in 1304 ms (1608 kbit/s), sha256 ok [2/31]","chunk":1,"source":"n2","ms":1304,"bytes":262144,"node":"n2"}
+{"t":2279,"at":"2026-12-12T13:08:27.459Z","ev":"choose","msg":"chunk 2 -> n3: measure: n3 not tested yet (n1:2364 kbit/s, n2:1608 kbit/s, n3:untested)","chunk":2,"source":"n3"}
+{"t":4318,"at":"2026-12-12T13:08:29.498Z","ev":"ok","msg":"chunk 2 from n3: 262144 B in 2033 ms (1032 kbit/s), sha256 ok [3/31]","chunk":2,"source":"n3","ms":2033,"bytes":262144,"node":"n3"}
+{"t":4318,"at":"2026-12-12T13:08:29.498Z","ev":"choose","msg":"chunk 3 -> n1: fastest healthy: n1 2364 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":3,"source":"n1"}
+{"t":5210,"at":"2026-12-12T13:08:30.390Z","ev":"ok","msg":"chunk 3 from n1: 262144 B in 887 ms (2364 kbit/s), sha256 ok [4/31]","chunk":3,"source":"n1","ms":887,"bytes":262144,"node":"n1"}
+{"t":5210,"at":"2026-12-12T13:08:30.390Z","ev":"choose","msg":"chunk 4 -> n1: fastest healthy: n1 2364 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":4,"source":"n1"}
+{"t":6103,"at":"2026-12-12T13:08:31.283Z","ev":"ok","msg":"chunk 4 from n1: 262144 B in 887 ms (2364 kbit/s), sha256 ok [5/31]","chunk":4,"source":"n1","ms":887,"bytes":262144,"node":"n1"}
+{"t":6103,"at":"2026-12-12T13:08:31.283Z","ev":"choose","msg":"chunk 5 -> n1: fastest healthy: n1 2364 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":5,"source":"n1"}
+{"t":6995,"at":"2026-12-12T13:08:32.175Z","ev":"ok","msg":"chunk 5 from n1: 262144 B in 887 ms (2364 kbit/s), sha256 ok [6/31]","chunk":5,"source":"n1","ms":887,"bytes":262144,"node":"n1"}
+{"t":6995,"at":"2026-12-12T13:08:32.175Z","ev":"choose","msg":"chunk 6 -> n1: fastest healthy: n1 2364 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":6,"source":"n1"}
+{"t":7885,"at":"2026-12-12T13:08:33.065Z","ev":"ok","msg":"chunk 6 from n1: 262144 B in 885 ms (2370 kbit/s), sha256 ok [7/31]","chunk":6,"source":"n1","ms":885,"bytes":262144,"node":"n1"}
+{"t":7885,"at":"2026-12-12T13:08:33.065Z","ev":"choose","msg":"chunk 7 -> n1: fastest healthy: n1 2367 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":7,"source":"n1"}
+{"t":8774,"at":"2026-12-12T13:08:33.954Z","ev":"ok","msg":"chunk 7 from n1: 262144 B in 884 ms (2372 kbit/s), sha256 ok [8/31]","chunk":7,"source":"n1","ms":884,"bytes":262144,"node":"n1"}
+{"t":8775,"at":"2026-12-12T13:08:33.955Z","ev":"choose","msg":"chunk 8 -> n1: fastest healthy: n1 2370 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":8,"source":"n1"}
+{"t":9669,"at":"2026-12-12T13:08:34.849Z","ev":"ok","msg":"chunk 8 from n1: 262144 B in 887 ms (2364 kbit/s), sha256 ok [9/31]","chunk":8,"source":"n1","ms":887,"bytes":262144,"node":"n1"}
+{"t":9669,"at":"2026-12-12T13:08:34.849Z","ev":"choose","msg":"chunk 9 -> n1: fastest healthy: n1 2367 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":9,"source":"n1"}
+{"t":10570,"at":"2026-12-12T13:08:35.750Z","ev":"ok","msg":"chunk 9 from n1: 262144 B in 894 ms (2346 kbit/s), sha256 ok [10/31]","chunk":9,"source":"n1","ms":894,"bytes":262144,"node":"n1"}
+{"t":10571,"at":"2026-12-12T13:08:35.751Z","ev":"choose","msg":"chunk 10 -> n1: fastest healthy: n1 2356 kbit/s vs n2 1608 kbit/s, n3 1032 kbit/s","chunk":10,"source":"n1"}
+{"t":null,"at":"2026-12-12T13:08:36.156Z","ev":"fault","msg":"demo: stopped the FIPS daemon of n1 while it was serving chunk 10","source":"n1","chunk":10}
+{"t":15024,"at":"2026-12-12T13:08:40.204Z","ev":"stall","msg":"chunk 10 from n1: no bytes for 4s -> drop partial bytes, bench n1 30s, switch source","chunk":10,"source":"n1"}
+{"t":15024,"at":"2026-12-12T13:08:40.204Z","ev":"choose","msg":"chunk 10 -> n2: fastest healthy: n2 1608 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":10,"source":"n2"}
+{"t":16329,"at":"2026-12-12T13:08:41.509Z","ev":"ok","msg":"chunk 10 from n2: 262144 B in 1296 ms (1618 kbit/s), sha256 ok [11/31]","chunk":10,"source":"n2","ms":1296,"bytes":262144,"node":"n2"}
+{"t":16329,"at":"2026-12-12T13:08:41.509Z","ev":"choose","msg":"chunk 11 -> n2: fastest healthy: n2 1613 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":11,"source":"n2"}
+{"t":17629,"at":"2026-12-12T13:08:42.809Z","ev":"ok","msg":"chunk 11 from n2: 262144 B in 1295 ms (1619 kbit/s), sha256 ok [12/31]","chunk":11,"source":"n2","ms":1295,"bytes":262144,"node":"n2"}
+{"t":17629,"at":"2026-12-12T13:08:42.809Z","ev":"choose","msg":"chunk 12 -> n2: fastest healthy: n2 1616 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":12,"source":"n2"}
+{"t":18937,"at":"2026-12-12T13:08:44.117Z","ev":"ok","msg":"chunk 12 from n2: 262144 B in 1295 ms (1619 kbit/s), sha256 ok [13/31]","chunk":12,"source":"n2","ms":1295,"bytes":262144,"node":"n2"}
+{"t":18937,"at":"2026-12-12T13:08:44.117Z","ev":"choose","msg":"chunk 13 -> n2: fastest healthy: n2 1618 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":13,"source":"n2"}
+{"t":20242,"at":"2026-12-12T13:08:45.422Z","ev":"ok","msg":"chunk 13 from n2: 262144 B in 1300 ms (1613 kbit/s), sha256 ok [14/31]","chunk":13,"source":"n2","ms":1300,"bytes":262144,"node":"n2"}
+{"t":20242,"at":"2026-12-12T13:08:45.422Z","ev":"choose","msg":"chunk 14 -> n2: fastest healthy: n2 1616 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":14,"source":"n2"}
+{"t":21547,"at":"2026-12-12T13:08:46.727Z","ev":"ok","msg":"chunk 14 from n2: 262144 B in 1299 ms (1614 kbit/s), sha256 ok [15/31]","chunk":14,"source":"n2","ms":1299,"bytes":262144,"node":"n2"}
+{"t":21547,"at":"2026-12-12T13:08:46.727Z","ev":"choose","msg":"chunk 15 -> n2: fastest healthy: n2 1615 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":15,"source":"n2"}
+{"t":22853,"at":"2026-12-12T13:08:48.033Z","ev":"ok","msg":"chunk 15 from n2: 262144 B in 1297 ms (1617 kbit/s), sha256 ok [16/31]","chunk":15,"source":"n2","ms":1297,"bytes":262144,"node":"n2"}
+{"t":22853,"at":"2026-12-12T13:08:48.033Z","ev":"choose","msg":"chunk 16 -> n2: fastest healthy: n2 1616 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":16,"source":"n2"}
+{"t":24152,"at":"2026-12-12T13:08:49.332Z","ev":"reject","msg":"chunk 16 from n2: sha256 dff1f4cd87ab… != manifest daae86893bed… -> rejected, bench n2 30s","chunk":16,"source":"n2","got":"dff1f4cd87abf1ad90575c6af442666fe3113fc9a15f2119c4b1e6d616372761","want":"daae86893bed7f81f2bbcd96a99d97236db28625aafb3780577d4692a19ea245"}
+{"t":24153,"at":"2026-12-12T13:08:49.333Z","ev":"choose","msg":"chunk 16 -> n3: fastest healthy: n3 1032 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":16,"source":"n3"}
+{"t":26193,"at":"2026-12-12T13:08:51.373Z","ev":"ok","msg":"chunk 16 from n3: 262144 B in 2034 ms (1031 kbit/s), sha256 ok [17/31]","chunk":16,"source":"n3","ms":2034,"bytes":262144,"node":"n3"}
+{"t":26193,"at":"2026-12-12T13:08:51.373Z","ev":"choose","msg":"chunk 17 -> n3: fastest healthy: n3 1031 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":17,"source":"n3"}
+{"t":28241,"at":"2026-12-12T13:08:53.421Z","ev":"ok","msg":"chunk 17 from n3: 262144 B in 2039 ms (1029 kbit/s), sha256 ok [18/31]","chunk":17,"source":"n3","ms":2039,"bytes":262144,"node":"n3"}
+{"t":28242,"at":"2026-12-12T13:08:53.422Z","ev":"choose","msg":"chunk 18 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":18,"source":"n3"}
+{"t":30282,"at":"2026-12-12T13:08:55.462Z","ev":"ok","msg":"chunk 18 from n3: 262144 B in 2035 ms (1031 kbit/s), sha256 ok [19/31]","chunk":18,"source":"n3","ms":2035,"bytes":262144,"node":"n3"}
+{"t":30283,"at":"2026-12-12T13:08:55.463Z","ev":"choose","msg":"chunk 19 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":19,"source":"n3"}
+{"t":32327,"at":"2026-12-12T13:08:57.507Z","ev":"ok","msg":"chunk 19 from n3: 262144 B in 2037 ms (1030 kbit/s), sha256 ok [20/31]","chunk":19,"source":"n3","ms":2037,"bytes":262144,"node":"n3"}
+{"t":32327,"at":"2026-12-12T13:08:57.507Z","ev":"choose","msg":"chunk 20 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":20,"source":"n3"}
+{"t":34369,"at":"2026-12-12T13:08:59.549Z","ev":"ok","msg":"chunk 20 from n3: 262144 B in 2036 ms (1030 kbit/s), sha256 ok [21/31]","chunk":20,"source":"n3","ms":2036,"bytes":262144,"node":"n3"}
+{"t":34369,"at":"2026-12-12T13:08:59.549Z","ev":"choose","msg":"chunk 21 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":21,"source":"n3"}
+{"t":36410,"at":"2026-12-12T13:09:01.590Z","ev":"ok","msg":"chunk 21 from n3: 262144 B in 2035 ms (1031 kbit/s), sha256 ok [22/31]","chunk":21,"source":"n3","ms":2035,"bytes":262144,"node":"n3"}
+{"t":36410,"at":"2026-12-12T13:09:01.590Z","ev":"choose","msg":"chunk 22 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":22,"source":"n3"}
+{"t":38451,"at":"2026-12-12T13:09:03.631Z","ev":"ok","msg":"chunk 22 from n3: 262144 B in 2035 ms (1031 kbit/s), sha256 ok [23/31]","chunk":22,"source":"n3","ms":2035,"bytes":262144,"node":"n3"}
+{"t":38451,"at":"2026-12-12T13:09:03.631Z","ev":"choose","msg":"chunk 23 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":23,"source":"n3"}
+{"t":40495,"at":"2026-12-12T13:09:05.675Z","ev":"ok","msg":"chunk 23 from n3: 262144 B in 2036 ms (1030 kbit/s), sha256 ok [24/31]","chunk":23,"source":"n3","ms":2036,"bytes":262144,"node":"n3"}
+{"t":40495,"at":"2026-12-12T13:09:05.675Z","ev":"choose","msg":"chunk 24 -> n3: fastest healthy: n3 1030 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":24,"source":"n3"}
+{"t":42535,"at":"2026-12-12T13:09:07.715Z","ev":"ok","msg":"chunk 24 from n3: 262144 B in 2033 ms (1032 kbit/s), sha256 ok [25/31]","chunk":24,"source":"n3","ms":2033,"bytes":262144,"node":"n3"}
+{"t":42536,"at":"2026-12-12T13:09:07.716Z","ev":"choose","msg":"chunk 25 -> n3: fastest healthy: n3 1031 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":25,"source":"n3"}
+{"t":44576,"at":"2026-12-12T13:09:09.756Z","ev":"ok","msg":"chunk 25 from n3: 262144 B in 2033 ms (1032 kbit/s), sha256 ok [26/31]","chunk":25,"source":"n3","ms":2033,"bytes":262144,"node":"n3"}
+{"t":44576,"at":"2026-12-12T13:09:09.756Z","ev":"choose","msg":"chunk 26 -> n3: fastest healthy: n3 1031 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":26,"source":"n3"}
+{"t":46614,"at":"2026-12-12T13:09:11.794Z","ev":"ok","msg":"chunk 26 from n3: 262144 B in 2033 ms (1032 kbit/s), sha256 ok [27/31]","chunk":26,"source":"n3","ms":2033,"bytes":262144,"node":"n3"}
+{"t":46614,"at":"2026-12-12T13:09:11.794Z","ev":"choose","msg":"chunk 27 -> n1: n1 is off the bench, trying it again; fastest healthy: n1 2356 kbit/s vs n3 1031 kbit/s; benched: n2 (bad hash)","chunk":27,"source":"n1"}
+{"t":50616,"at":"2026-12-12T13:09:15.796Z","ev":"stall","msg":"chunk 27 from n1: no bytes for 4s -> drop partial bytes, bench n1 30s, switch source","chunk":27,"source":"n1"}
+{"t":50616,"at":"2026-12-12T13:09:15.796Z","ev":"choose","msg":"chunk 27 -> n3: fastest healthy: n3 1031 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":27,"source":"n3"}
+{"t":52656,"at":"2026-12-12T13:09:17.836Z","ev":"ok","msg":"chunk 27 from n3: 262144 B in 2033 ms (1032 kbit/s), sha256 ok [28/31]","chunk":27,"source":"n3","ms":2033,"bytes":262144,"node":"n3"}
+{"t":52656,"at":"2026-12-12T13:09:17.836Z","ev":"choose","msg":"chunk 28 -> n3: fastest healthy: n3 1031 kbit/s; benched: n1 (stalled), n2 (bad hash)","chunk":28,"source":"n3"}
+{"t":54693,"at":"2026-12-12T13:09:19.873Z","ev":"ok","msg":"chunk 28 from n3: 262144 B in 2031 ms (1033 kbit/s), sha256 ok [29/31]","chunk":28,"source":"n3","ms":2031,"bytes":262144,"node":"n3"}
+{"t":54693,"at":"2026-12-12T13:09:19.873Z","ev":"choose","msg":"chunk 29 -> n2: n2 is off the bench, trying it again; fastest healthy: n2 1616 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":29,"source":"n2"}
+{"t":55994,"at":"2026-12-12T13:09:21.174Z","ev":"ok","msg":"chunk 29 from n2: 262144 B in 1296 ms (1618 kbit/s), sha256 ok [30/31]","chunk":29,"source":"n2","ms":1296,"bytes":262144,"node":"n2"}
+{"t":55994,"at":"2026-12-12T13:09:21.174Z","ev":"choose","msg":"chunk 30 -> n2: fastest healthy: n2 1617 kbit/s vs n3 1032 kbit/s; benched: n1 (stalled)","chunk":30,"source":"n2"}
+{"t":56391,"at":"2026-12-12T13:09:21.571Z","ev":"ok","msg":"chunk 30 from n2: 73724 B in 392 ms (1505 kbit/s), sha256 ok [31/31]","chunk":30,"source":"n2","ms":392,"bytes":73724,"node":"n2"}
+{"t":56402,"at":"2026-12-12T13:09:21.582Z","ev":"done","msg":"whole-file sha256 2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157 matches manifest (7938044 bytes, 31 chunks)","sha256":"2ce8338cade9dad5c03da16bdd42353465a4b99ac1436610e35ffcf12cc0d157","size":7938044,"perSource":{"n1":{"ok":8,"bad":0,"stalls":2,"errors":0},"n2":{"ok":9,"bad":1,"stalls":0,"errors":0},"n3":{"ok":14,"bad":0,"stalls":0,"errors":0}}}
