@@ -1,0 +1,1972 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIPS mesh simulator</title>
+<style>:root {
+  --bg: #0f1418; --panel: #161d23; --ink: #d9e2e8; --muted: #7d8b96; --line: #2a343c;
+  --tree: #e8b04a; --mesh: #3c4a55; --down: #e0524c; --ok: #4cc38a; --bad: #e0524c; --unr: #b483e8; --look: #59a7e6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 ui-sans-serif, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; height: 100vh; }
+header { display: flex; gap: 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+h1 { font-size: 15px; margin: 0 8px 0 0; letter-spacing: .02em; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 12px 0 6px; }
+select, input, button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+button { cursor: pointer; min-width: 32px; }
+#summary { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+#desc { margin: 0; padding: 8px 16px; color: var(--muted); border-bottom: 1px solid var(--line); max-height: 5.5em; overflow: auto; }
+main { flex: 1; display: flex; min-height: 0; }
+#stage { flex: 1; position: relative; min-width: 0; }
+#svg { width: 100%; height: 100%; display: block; }
+aside { width: 440px; border-left: 1px solid var(--line); padding: 0 12px 12px; overflow: auto; background: var(--panel); }
+#log { list-style: none; padding: 0; margin: 0; font: 11.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; }
+#log li { padding: 3px 0; border-bottom: 1px dotted var(--line); }
+#log .t { color: var(--muted); }
+#log .fwd { color: var(--ok); } #log .drop { color: var(--bad); } #log .tree { color: var(--tree); } #log .link { color: var(--down); } #log .disc { color: var(--look); }
+#packets { display: flex; flex-wrap: wrap; gap: 3px; }
+#packets span { cursor: pointer; padding: 1px 5px; border-radius: 3px; font: 11px ui-monospace, Menlo, monospace; border: 1px solid transparent; }
+#packets .delivered { background: #1d3a2d; } #packets .dropped, #packets .lost { background: #3d2020; } #packets .unreachable { background: #2e2240; }
+#packets .sel { border-color: var(--ink); }
+footer { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); }
+#track { flex: 1; position: relative; }
+#time { width: 100%; }
+#marks { position: absolute; left: 0; right: 0; top: -4px; height: 6px; pointer-events: none; }
+#marks i { position: absolute; width: 2px; height: 8px; background: var(--down); }
+#marks i.up { background: var(--ok); }
+#clock { font-variant-numeric: tabular-nums; width: 6em; text-align: right; }
+#legend { position: absolute; left: 12px; bottom: 8px; display: flex; gap: 12px; color: var(--muted); font-size: 11px; flex-wrap: wrap; }
+.lg { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 3px solid; }
+.lg.tree { border-color: var(--tree); } .lg.mesh { border-color: var(--mesh); border-top-width: 1.5px; } .lg.down { border-color: var(--down); border-top-style: dashed; }
+.lg.root { width: 10px; height: 10px; border: 2px solid var(--tree); border-radius: 50%; }
+.lg.ok { border-color: var(--ok); } .lg.bad { border-color: var(--bad); } .lg.unr { border-color: var(--unr); } .lg.look { border-color: var(--look); border-top-style: dotted; }
+svg text { font: 3px ui-sans-serif, -apple-system, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+svg text.small { font-size: 2.1px; fill: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>FIPS mesh simulator</h1>
+  <label>Scenario <select id="scenario"></select></label>
+  <label class="seed" hidden>seed <input id="seed" type="number" value="67" min="1" style="width:5em"></label>
+  <label title="Receiver-side strict-progress check (simulator rule)"><input type="checkbox" id="fence" checked> progress fence</label>
+  <label title="Proposed rule: stop forwarding to a peer that has not answered data for 3 s"><input type="checkbox" id="suspect"> suspect rule</label>
+  <span id="summary"></span>
+</header>
+<p id="desc"></p>
+<main>
+  <section id="stage">
+    <svg id="svg" viewBox="-8 -8 116 116" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="legend">
+      <span><i class="lg tree"></i>tree edge</span>
+      <span><i class="lg mesh"></i>mesh link</span>
+      <span><i class="lg down"></i>link down</span>
+      <span><i class="lg root"></i>root</span>
+      <span><i class="lg ok"></i>delivered</span>
+      <span><i class="lg bad"></i>dropped / lost</span>
+      <span><i class="lg unr"></i>unreachable</span>
+      <span><i class="lg look"></i>discovery</span>
+    </div>
+  </section>
+  <aside>
+    <h2 id="logtitle">Decisions</h2>
+    <ol id="log"></ol>
+    <h2>Packets <small>(click to follow)</small></h2>
+    <div id="packets"></div>
+  </aside>
+</main>
+<footer>
+  <button id="play">▶</button>
+  <button id="prev" title="previous topology event">⏮</button>
+  <button id="next" title="next topology event">⏭</button>
+  <select id="speed">
+    <option value="1">1×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="30">30×</option><option value="100">100×</option>
+  </select>
+  <div id="track"><input id="time" type="range" min="0" max="1000" step="1" value="0"><div id="marks"></div></div>
+  <span id="clock">0.000 s</span>
+</footer>
+<script>
+const { Sim, normalizeScenario, randomScenario, traceLine, linkKey } = (() => {
+// ---- src/sha256.mjs
+// Small synchronous SHA-256 (FIPS 180-4) so the engine runs unchanged in
+// Node and in a browser opened from disk (crypto.subtle is async and is not
+// available on file:// in every browser).
+
+const K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+/** @param {Uint8Array} msg @returns {Uint8Array} 32-byte digest */
+function sha256(msg) {
+  const len = msg.length;
+  const padded = new Uint8Array(((len + 9 + 63) >> 6) << 6);
+  padded.set(msg);
+  padded[len] = 0x80;
+  const bitLen = len * 8;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 8, Math.floor(bitLen / 0x100000000));
+  dv.setUint32(padded.length - 4, bitLen >>> 0);
+
+  const H = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const W = new Uint32Array(64);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+      const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  }
+  const out = new Uint8Array(32);
+  const odv = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) odv.setUint32(i * 4, H[i]);
+  return out;
+}
+
+function utf8(s) {
+  return new TextEncoder().encode(s);
+}
+
+function toHex(bytes) {
+  let s = '';
+  for (const b of bytes) s += b.toString(16).padStart(2, '0');
+  return s;
+}
+
+function fromHex(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+// ---- src/bloom.mjs
+// Bloom filter as specified in fips-bloom-filters.md (mainline 6e44e88):
+//   h1, h2 = first two little-endian u64s of SHA-256(node_addr)
+//   bit_index = (h1 + i * h2) % filter_bits,  i in 0..hash_count
+// v1 mandates 8,192 bits and k = 5. The simulator lets a scenario shrink the
+// filter (power of two only) to provoke false positives on purpose.
+
+
+const indexCache = new Map();
+
+/** Bit indices for a node_addr (32 hex chars) under a given size/k. */
+function bloomIndices(addrHex, bits, k) {
+  const key = `${addrHex}/${bits}/${k}`;
+  let idx = indexCache.get(key);
+  if (idx) return idx;
+  if (bits & (bits - 1)) throw new Error(`bloom bits must be a power of two, got ${bits}`);
+  const d = sha256(fromHex(addrHex));
+  const dv = new DataView(d.buffer);
+  // bits divides 2^32, so (h1 + i*h2) mod bits depends only on the low 32 bits
+  // of h1 and h2. i*lo2 < 2^35, exact in a double.
+  const lo1 = dv.getUint32(0, true);
+  const lo2 = dv.getUint32(8, true);
+  idx = [];
+  for (let i = 0; i < k; i++) idx.push((lo1 + i * lo2) % bits);
+  indexCache.set(key, idx);
+  return idx;
+}
+
+class Bloom {
+  constructor(bits, k, words) {
+    this.bits = bits;
+    this.k = k;
+    this.words = words ?? new Uint32Array(bits >>> 5);
+  }
+  add(addrHex) {
+    for (const i of bloomIndices(addrHex, this.bits, this.k)) this.words[i >>> 5] |= 1 << (i & 31);
+  }
+  has(addrHex) {
+    for (const i of bloomIndices(addrHex, this.bits, this.k)) {
+      if (!(this.words[i >>> 5] & (1 << (i & 31)))) return false;
+    }
+    return true;
+  }
+  merge(other) {
+    for (let i = 0; i < this.words.length; i++) this.words[i] |= other.words[i];
+  }
+  clone() {
+    return new Bloom(this.bits, this.k, this.words.slice());
+  }
+  equals(other) {
+    if (!other || other.words.length !== this.words.length) return false;
+    for (let i = 0; i < this.words.length; i++) if (this.words[i] !== other.words[i]) return false;
+    return true;
+  }
+  popcount() {
+    let n = 0;
+    for (let w of this.words) {
+      w = w - ((w >>> 1) & 0x55555555);
+      w = (w & 0x33333333) + ((w >>> 2) & 0x33333333);
+      n += (((w + (w >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+    }
+    return n;
+  }
+  /** FPR estimate from fill: (set/bits)^k — what a receiver can compute. */
+  estimatedFpr() {
+    return Math.pow(this.popcount() / this.bits, this.k);
+  }
+  /** n ≈ -(m/k) ln(1 - X/m) */
+  estimatedEntries() {
+    const x = this.popcount();
+    if (x >= this.bits) return Infinity;
+    return -(this.bits / this.k) * Math.log(1 - x / this.bits);
+  }
+}
+
+// ---- src/coords.mjs
+// Tree coordinates (fips-spanning-tree.md, "Coordinate Computation" and
+// "Tree Distance"). A coordinate is the ancestry path self -> root; common
+// ancestry is a common suffix.
+
+function commonSuffixLength(a, b) {
+  let n = 0;
+  while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++;
+  return n;
+}
+
+/**
+ * Hops between two coordinates through their lowest common ancestor.
+ * Coordinates under different roots share no suffix; the spec defines no
+ * distance for that case, so it is Infinity here (never "closer").
+ */
+function treeDistance(a, b) {
+  if (!a || !b) return Infinity;
+  const lca = commonSuffixLength(a, b);
+  if (lca === 0) return Infinity;
+  return a.length - lca + (b.length - lca);
+}
+
+function sameCoords(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+// ---- src/config.mjs
+// Defaults follow docs/reference/configuration.md and the design docs at
+// jmcorgan/fips upstream/master 6e44e88 (2026-12-10). Values the spec leaves
+// open are marked OPEN and explained in DESIGN.md.
+
+const DEFAULTS = Object.freeze({
+  tickMs: 1000, // maintenance tick, once a second, not configurable upstream
+  heartbeatMs: 10000, // node.heartbeat_interval_secs = 10
+  deadTimeoutMs: 30000, // node.link_dead_timeout_secs = 30 (floor 30)
+  announceMinIntervalMs: 500, // ANNOUNCE_MIN_INTERVAL / bloom.update_debounce_ms
+  holdDownMs: 30000, // HOLD_DOWN_SECS
+  reevalMs: 60000, // REEVAL_INTERVAL_SECS
+  hysteresis: 0.2, // PARENT_HYSTERESIS
+  flapThreshold: 4,
+  flapWindowMs: 60000,
+  flapDampeningMs: 120000,
+  parentConfirmMs: 15000, // heartbeat + longest MMP report interval
+  mmpFirstSampleMs: 200, // cold-start MMP floor; OPEN: when a peer counts as "measured"
+  reportIntervalMs: 1000, // MMP report interval lower clamp [1 s, 5 s]
+  bloomBits: 8192, // size_class 1
+  bloomK: 5,
+  maxInboundFpr: 0.2, // node.bloom.max_inbound_fpr
+  hopLimit: 64, // OPEN for SessionDatagram; mirrors node.lookup.ttl = 64
+  lookupTtl: 64, // node.lookup.ttl
+  lookupAttemptsMs: [3000, 3000, 3000, 6000], // node.lookup.attempt_timeouts_secs
+  lookupDedupMs: 10000, // request_id dedup window
+  lookupForwardMinIntervalMs: 2000, // forward_min_interval_secs
+  lookupRecordedIds: 8, // MAX_RECORDED_IDS
+  errorRateLimitMs: 100, // one error signal per destination per 100 ms
+  coordTtlMs: 300000, // node.cache.coord_ttl_secs = 300
+  sourceQueueMax: 32, // OPEN: "queued (bounded)"
+  defaultLatencyMs: 5, // OPEN: simulator link model
+  // Simulator rules that are not in the spec (see DESIGN.md):
+  progressFence: true, // receiver-side strict-progress check (loop freedom)
+  suspectMs: 0, // proposed rule (stretch): 0 = off
+  suspectAction: 'remove', // 'remove' (treat as dead) | 'avoid' (skip in forwarding only)
+  activeGapMs: 1500, // proposed rule: largest gap that still counts as steady traffic
+  lookupHoldEmpty: false, // variant rule: hold an attempt with no carrier until a filter matches
+  activeMinMs: 5000, // proposed rule: steady traffic needed before silence is suspicious
+});
+
+function makeConfig(overrides = {}) {
+  const cfg = { ...DEFAULTS };
+  for (const [k, v] of Object.entries(overrides)) {
+    if (!(k in DEFAULTS)) throw new Error(`unknown config key: ${k}`);
+    cfg[k] = v;
+  }
+  return cfg;
+}
+
+// ---- src/scenario.mjs
+// Scenario + topology normalisation. Browser-safe: no file I/O here.
+//
+// Files use seconds for times (readable); the engine uses milliseconds.
+// See README.md "File formats" for the schema.
+
+
+function nodeAddr(node) {
+  if (node.addr !== undefined) {
+    const hex = String(node.addr).toLowerCase();
+    if (!/^[0-9a-f]{1,32}$/.test(hex)) throw new Error(`node ${node.id}: addr must be 1-32 hex chars`);
+    return hex.padEnd(32, '0');
+  }
+  // Stand-in for SHA-256(pubkey) truncated to 128 bits.
+  return toHex(sha256(utf8(`fips-mesh-sim:${node.id}`)).slice(0, 16));
+}
+
+function parseLinkRef(ev) {
+  if (ev.link) {
+    const [a, b] = ev.link.split('-');
+    return { a, b };
+  }
+  return { a: ev.a, b: ev.b };
+}
+
+/**
+ * @param {object} raw scenario JSON
+ * @param {(name: string) => object} resolveTopology returns topology JSON by name
+ */
+function normalizeScenario(raw, resolveTopology) {
+  const topo = typeof raw.topology === 'string' ? resolveTopology(raw.topology) : raw.topology ?? raw;
+  if (!topo || !Array.isArray(topo.nodes)) throw new Error(`scenario ${raw.name}: missing topology nodes`);
+  const ids = new Set();
+  const nodes = topo.nodes.map((n) => {
+    if (typeof n === 'string') n = { id: n };
+    if (ids.has(n.id)) throw new Error(`duplicate node ${n.id}`);
+    if (n.id.includes('-')) throw new Error(`node id ${n.id}: '-' is reserved for link names`);
+    ids.add(n.id);
+    return { id: n.id, addr: nodeAddr(n), pos: n.pos ?? null, startDown: n.startDown === true };
+  });
+  const addrs = new Set(nodes.map((n) => n.addr));
+  if (addrs.size !== nodes.length) throw new Error('two nodes share a node_addr');
+  const need = (id, what) => {
+    if (!ids.has(id)) throw new Error(`${what}: unknown node ${id}`);
+    return id;
+  };
+  const seen = new Set();
+  const links = topo.links.map((l) => {
+    const { a, b } = typeof l === 'string' ? parseLinkRef({ link: l }) : parseLinkRef(l);
+    need(a, 'link');
+    need(b, 'link');
+    if (a === b) throw new Error(`self link ${a}`);
+    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (seen.has(key)) throw new Error(`duplicate link ${a}-${b}`);
+    seen.add(key);
+    return { a, b, latency: l.latency, etx: l.etx, up: l.up !== false };
+  });
+  const events = (raw.events ?? []).map((ev) => {
+    const out = { at: Math.round(ev.at * 1000), type: ev.type, reason: ev.reason };
+    if (ev.type.startsWith('link_')) {
+      const { a, b } = parseLinkRef(ev);
+      need(a, ev.type);
+      need(b, ev.type);
+      if (!seen.has(a < b ? `${a}|${b}` : `${b}|${a}`)) throw new Error(`${ev.type}: no link ${a}-${b}`);
+      Object.assign(out, { a, b });
+    } else {
+      out.node = need(ev.node, ev.type);
+    }
+    return out;
+  });
+  const traffic = (raw.traffic ?? []).map((f, i) => ({
+    id: f.id ?? `f${i}`,
+    at: Math.round(f.at * 1000),
+    from: need(f.from, 'traffic'),
+    to: need(f.to, 'traffic'),
+    count: f.count ?? 1,
+    interval: Math.round((f.interval ?? 1) * 1000),
+  }));
+  const flowIds = new Set();
+  for (const f of traffic) {
+    if (flowIds.has(f.id)) throw new Error(`duplicate flow id ${f.id}`);
+    flowIds.add(f.id);
+  }
+  let last = 0;
+  for (const e of events) last = Math.max(last, e.at);
+  for (const f of traffic) last = Math.max(last, f.at + (f.count - 1) * f.interval);
+  return {
+    name: raw.name,
+    description: raw.description ?? '',
+    topologyName: typeof raw.topology === 'string' ? raw.topology : null,
+    nodes,
+    links,
+    events,
+    traffic,
+    config: raw.config ?? {},
+    durationMs: raw.duration !== undefined ? Math.round(raw.duration * 1000) : last + 30000,
+    expect: raw.expect ?? [],
+  };
+}
+
+/** Check a run's results against the scenario's hand-written expectations. */
+function checkExpectations(sc, results) {
+  const failures = [];
+  const byId = new Map(results.packets.map((p) => [p.id, p]));
+  for (const ex of sc.expect) {
+    if (ex.packet) {
+      const p = byId.get(ex.packet);
+      if (!p) { failures.push(`${ex.packet}: no such packet`); continue; }
+      if (ex.fate && p.fate !== ex.fate) failures.push(`${ex.packet}: fate ${p.fate} (${p.reason}), expected ${ex.fate}`);
+      if (ex.path && p.path.join('>') !== ex.path.join('>')) failures.push(`${ex.packet}: path ${p.path.join('>')}, expected ${ex.path.join('>')}`);
+      if (ex.reasonIncludes && !String(p.reason).includes(ex.reasonIncludes)) failures.push(`${ex.packet}: reason "${p.reason}" lacks "${ex.reasonIncludes}"`);
+      if (ex.pathAvoids) for (const n of ex.pathAvoids) if (p.path.includes(n)) failures.push(`${ex.packet}: path ${p.path.join('>')} goes through ${n}`);
+    } else if (ex.flow) {
+      const ps = results.packets.filter((p) => p.kind === 'data' && p.id.startsWith(`${ex.flow}.`));
+      const n = (f) => ps.filter((p) => p.fate === f).length;
+      if (ex.delivered !== undefined && n('delivered') !== ex.delivered) failures.push(`flow ${ex.flow}: ${n('delivered')} delivered, expected ${ex.delivered}`);
+      if (ex.minDelivered !== undefined && n('delivered') < ex.minDelivered) failures.push(`flow ${ex.flow}: ${n('delivered')} delivered, expected >= ${ex.minDelivered}`);
+      if (ex.maxDelivered !== undefined && n('delivered') > ex.maxDelivered) failures.push(`flow ${ex.flow}: ${n('delivered')} delivered, expected <= ${ex.maxDelivered}`);
+      if (ex.allFate) for (const p of ps) if (p.fate !== ex.allFate) failures.push(`${p.id}: fate ${p.fate} (${p.reason}), expected ${ex.allFate}`);
+    } else if (ex.tree) {
+      for (const [id, want] of Object.entries(ex.tree)) {
+        const got = results.finalTree[id];
+        for (const [k, v] of Object.entries(want)) {
+          if (got?.[k] !== v) failures.push(`final tree ${id}.${k} = ${got?.[k]}, expected ${v}`);
+        }
+      }
+    } else {
+      failures.push(`unknown expectation ${JSON.stringify(ex)}`);
+    }
+  }
+  return failures;
+}
+
+// ---- src/format.mjs
+// Human-readable trace lines (one per decision). Browser-safe.
+
+function fmtTime(ms) {
+  return `${(ms / 1000).toFixed(3).padStart(8)}s`;
+}
+
+function traceLine(ev) {
+  const t = fmtTime(ev.t);
+  switch (ev.kind) {
+    case 'hop': {
+      const what = ev.action === 'forward' ? `forward -> ${ev.next}` : ev.action;
+      const rule = ev.rule ? ` [${ev.rule}]` : '';
+      return `${t} ${ev.pkind.padEnd(11)} ${ev.pid.padEnd(18)} @${ev.node.padEnd(4)} ${what}${rule}: ${ev.reason}`;
+    }
+    case 'tree':
+      return `${t} tree        ${ev.node.padEnd(4)} parent=${ev.parent ?? '(root)'} root=${ev.root} depth=${ev.depth} coords=${ev.coords.join('>')} seq=${ev.seq}: ${ev.reason}`;
+    case 'peer':
+      return `${t} peer        ${ev.node.padEnd(4)} ${ev.up ? '+' : '-'}${ev.peer}: ${ev.reason}`;
+    case 'link':
+      return `${t} link        ${ev.a}-${ev.b} ${ev.up ? 'UP' : 'DOWN'} (${ev.reason})`;
+    case 'node':
+      return `${t} node        ${ev.id} ${ev.up ? 'UP' : 'DOWN'} (${ev.reason})`;
+    case 'lookup':
+      return `${t} discovery   ${ev.node.padEnd(4)} ${ev.action} ${ev.target}${ev.rid ? ` ${ev.rid}` : ''}: ${ev.reason}`;
+    default:
+      return `${t} ${JSON.stringify(ev)}`;
+  }
+}
+
+// ---- src/random.mjs
+// Seeded PRNG + random scenario generator (fuzzing and experiments).
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Random connected mesh: a random spanning tree plus extra chords, random
+ * latencies, then a schedule of failures/restores and traffic.
+ */
+function randomScenario(seed, opts = {}) {
+  const rnd = mulberry32(seed);
+  const n = opts.nodes ?? 6 + Math.floor(rnd() * 14);
+  const extra = opts.extraLinks ?? Math.floor(rnd() * n);
+  const duration = opts.duration ?? 240;
+  const nodes = [];
+  for (let i = 0; i < n; i++) {
+    const ang = (2 * Math.PI * i) / n;
+    nodes.push({ id: `N${i}`, pos: [50 + 40 * Math.cos(ang), 50 + 40 * Math.sin(ang)] });
+  }
+  const links = [];
+  const has = new Set();
+  const add = (a, b) => {
+    const k = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (a === b || has.has(k)) return false;
+    has.add(k);
+    links.push({ a: `N${a}`, b: `N${b}`, latency: 1 + Math.floor(rnd() * 40) });
+    return true;
+  };
+  for (let i = 1; i < n; i++) add(i, Math.floor(rnd() * i));
+  for (let tries = 0, added = 0; added < extra && tries < 10 * n; tries++) if (add(Math.floor(rnd() * n), Math.floor(rnd() * n))) added++;
+  const events = [];
+  const permanent = opts.permanent ?? 0; // share of failures never restored
+  const nEvents = opts.events ?? 2 + Math.floor(rnd() * 6);
+  for (let i = 0; i < nEvents; i++) {
+    const eventsEnd = opts.eventsEnd ?? duration - 120;
+    const at = 20 + Math.floor(rnd() * (eventsEnd - 20));
+    const r = rnd();
+    if (r < 0.6) {
+      const l = links[Math.floor(rnd() * links.length)];
+      events.push({ at, type: 'link_down', a: l.a, b: l.b });
+      if (rnd() >= permanent) events.push({ at: at + 5 + Math.floor(rnd() * 80), type: 'link_up', a: l.a, b: l.b });
+    } else {
+      const node = `N${Math.floor(rnd() * n)}`;
+      events.push({ at, type: rnd() < 0.5 ? 'node_leave' : 'node_crash', node });
+      if (rnd() >= permanent) events.push({ at: at + 5 + Math.floor(rnd() * 80), type: 'node_join', node });
+    }
+  }
+  const traffic = [];
+  const nFlows = opts.flows ?? 3 + Math.floor(rnd() * 5);
+  for (let i = 0; i < nFlows; i++) {
+    const from = Math.floor(rnd() * n);
+    let to = Math.floor(rnd() * n);
+    if (to === from) to = (to + 1) % n;
+    traffic.push({ id: `f${i}`, at: 10 + Math.floor(rnd() * 30), from: `N${from}`, to: `N${to}`, count: 40 + Math.floor(rnd() * 120), interval: 0.5 + Math.floor(rnd() * 4) * 0.5 });
+  }
+  return {
+    name: `random-${seed}`,
+    description: `random mesh, seed ${seed}`,
+    topology: { nodes, links },
+    duration,
+    config: opts.config ?? {},
+    events,
+    traffic,
+  };
+}
+
+// ---- src/engine.mjs
+// FIPS mesh-layer simulator engine.
+//
+// A deterministic discrete-event simulation of the FMP transit rules in
+// jmcorgan/fips docs/design (mainline 6e44e88): spanning tree (root = smallest
+// node_addr, cost-weighted parent selection, hysteresis, hold-down, loop
+// rejection, parent confirmation), per-peer bloom filters (tree-only merge,
+// split-horizon), the find_next_hop() priority chain, bloom-guided discovery
+// with reverse-path responses, error signals, and link liveness.
+//
+// Everything a node decides is taken from that node's own state. The only
+// global knowledge is the simulator's bookkeeping (packet records, trace).
+
+
+// ---------------------------------------------------------------- queue
+
+class EventQueue {
+  constructor() {
+    this.h = [];
+    this.seq = 0;
+  }
+  push(t, fn) {
+    const e = { t, s: this.seq++, fn };
+    const h = this.h;
+    h.push(e);
+    let i = h.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (less(h[p], e)) break;
+      h[i] = h[p];
+      i = p;
+    }
+    h[i] = e;
+  }
+  pop() {
+    const h = this.h;
+    const top = h[0];
+    const last = h.pop();
+    if (h.length) {
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        let mv = last;
+        if (l < h.length && less(h[l], mv)) { m = l; mv = h[l]; }
+        if (r < h.length && less(h[r], mv)) { m = r; mv = h[r]; }
+        if (m === i) break;
+        h[i] = h[m];
+        i = m;
+      }
+      h[i] = last;
+    }
+    return top;
+  }
+  get size() {
+    return this.h.length;
+  }
+}
+const less = (a, b) => a.t < b.t || (a.t === b.t && a.s < b.s);
+
+const fmtCost = (c) => (Number.isFinite(c) ? c.toFixed(2) : 'inf');
+const fmtD = (d) => (Number.isFinite(d) ? String(d) : 'inf');
+
+// ---------------------------------------------------------------- sim
+
+class Sim {
+  /**
+   * @param {object} sc normalized scenario (see scenario.mjs)
+   * @param {object} [overrides] config overrides applied on top of sc.config
+   */
+  constructor(sc, overrides = {}) {
+    this.sc = sc;
+    this.cfg = makeConfig({ ...(sc.config ?? {}), ...overrides });
+    this.now = 0;
+    this.q = new EventQueue();
+    this.trace = [];
+    this.nodes = new Map();
+    this.links = new Map();
+    this.packets = new Map(); // pid -> record
+    this.packetOrder = [];
+    this.counters = {
+      frames: {},
+      lost: {},
+      treeAnnouncesIgnored: 0,
+      filtersRejectedFpr: 0,
+      revisits: 0,
+      loops: 0,
+      parentSwitches: 0,
+      falseSuspects: 0,
+    };
+    this.ridCounter = 0;
+    for (const n of sc.nodes) {
+      this.nodes.set(n.id, newNode(n));
+    }
+    for (const l of sc.links) {
+      const key = linkKey(l.a, l.b);
+      this.links.set(key, {
+        a: l.a,
+        b: l.b,
+        latency: l.latency ?? this.cfg.defaultLatencyMs,
+        etx: l.etx ?? 1,
+        up: l.up !== false,
+      });
+    }
+    this.endTime = sc.durationMs;
+  }
+
+  addr(id) {
+    return this.nodes.get(id).addr;
+  }
+
+  schedule(t, fn) {
+    this.q.push(t, fn);
+  }
+
+  log(ev) {
+    this.trace.push({ t: this.now, ...ev });
+  }
+
+  link(a, b) {
+    return this.links.get(linkKey(a, b));
+  }
+
+  // ---------------------------------------------------------- run
+
+  run() {
+    const cfg = this.cfg;
+    // Node start: every node boots at t=0 as its own root.
+    for (const node of this.nodes.values()) {
+      if (node.startDown) {
+        node.alive = false;
+        continue;
+      }
+      this.bootNode(node, 'start');
+    }
+    for (const l of this.links.values()) {
+      this.log({ kind: 'link', a: l.a, b: l.b, up: l.up, reason: 'initial' });
+      if (l.up) this.startHandshake(l);
+    }
+    for (const ev of this.sc.events) this.schedule(ev.at, () => this.applyEvent(ev));
+    for (const flow of this.sc.traffic) {
+      for (let i = 0; i < flow.count; i++) {
+        const t = flow.at + i * flow.interval;
+        const pid = `${flow.id}.${i}`;
+        this.schedule(t, () => this.originate(pid, flow));
+      }
+    }
+    while (this.q.size) {
+      const e = this.q.pop();
+      if (e.t > this.endTime) break;
+      this.now = e.t;
+      e.fn();
+    }
+    this.now = this.endTime;
+    for (const rec of this.packets.values()) {
+      if (!rec.fate) {
+        rec.fate = rec.queued ? 'unresolved' : 'in-flight';
+        rec.reason = rec.queued ? 'still queued awaiting discovery at end of run' : 'still in flight at end of run';
+      }
+    }
+    return this;
+  }
+
+  bootNode(node, why) {
+    const cfg = this.cfg;
+    node.alive = true;
+    node.epoch++;
+    node.peers = new Map();
+    node.decl = { seq: node.decl ? node.decl.seq + 1 : 1, parent: null, root: node.id, coords: [node.id] };
+    node.holdDownUntil = 0;
+    node.flap = { windowStart: -Infinity, count: 0 };
+    node.coordCache = new Map();
+    node.pendingLookups = new Map();
+    node.recentReq = new Map();
+    node.fwdLimiter = new Map();
+    node.sendQueue = new Map();
+    node.errLast = new Map();
+    node.excluded = new Set();
+    node.lastReeval = this.now;
+    node.parentSince = 0;
+    node.parentConfirmed = true;
+    this.log({ kind: 'node', id: node.id, up: true, reason: why });
+    this.logTree(node, `boot (${why}): self-root`);
+    const epoch = node.epoch;
+    // Deterministic per-node tick phase so nodes do not run in lock-step.
+    const phase = parseInt(node.addr.slice(0, 4), 16) % cfg.tickMs;
+    const tick = () => {
+      if (!node.alive || node.epoch !== epoch) return;
+      this.tick(node);
+      this.schedule(this.now + cfg.tickMs, tick);
+    };
+    this.schedule(this.now + phase, tick);
+  }
+
+  applyEvent(ev) {
+    switch (ev.type) {
+      case 'link_down': {
+        const l = this.link(ev.a, ev.b);
+        if (!l.up) return;
+        l.up = false;
+        this.log({ kind: 'link', a: l.a, b: l.b, up: false, reason: ev.reason ?? 'event: link_down' });
+        return;
+      }
+      case 'link_up': {
+        const l = this.link(ev.a, ev.b);
+        if (l.up) return;
+        l.up = true;
+        this.log({ kind: 'link', a: l.a, b: l.b, up: true, reason: ev.reason ?? 'event: link_up' });
+        this.startHandshake(l);
+        return;
+      }
+      case 'node_leave': {
+        // Orderly departure: Disconnect to every peer, then stop.
+        const node = this.nodes.get(ev.node);
+        if (!node.alive) return;
+        for (const pid of node.peers.keys()) this.sendFrame(node, pid, { type: 'disconnect', reason: 'shutdown' });
+        this.killNode(node, 'event: node_leave (Disconnect sent)');
+        return;
+      }
+      case 'node_crash': {
+        const node = this.nodes.get(ev.node);
+        if (!node.alive) return;
+        this.killNode(node, 'event: node_crash (silent)');
+        return;
+      }
+      case 'node_join': {
+        const node = this.nodes.get(ev.node);
+        if (node.alive) return;
+        this.bootNode(node, 'event: node_join');
+        for (const l of this.links.values()) {
+          if (l.up && (l.a === node.id || l.b === node.id)) this.startHandshake(l);
+        }
+        return;
+      }
+      default:
+        throw new Error(`unknown event type ${ev.type}`);
+    }
+  }
+
+  killNode(node, why) {
+    node.alive = false;
+    this.log({ kind: 'node', id: node.id, up: false, reason: why });
+    for (const [dst, q] of node.sendQueue) {
+      for (const rec of q) this.finish(rec, 'lost', `source ${node.id} went down with packet queued`);
+    }
+    node.sendQueue.clear();
+  }
+
+  // ---------------------------------------------------------- links / frames
+
+  startHandshake(l) {
+    const a = this.nodes.get(l.a);
+    const b = this.nodes.get(l.b);
+    if (!a.alive || !b.alive) return;
+    const ea = a.epoch;
+    const eb = b.epoch;
+    // Noise IK: msg1 + msg2 = one round trip.
+    this.schedule(this.now + 2 * l.latency, () => {
+      if (!l.up || !a.alive || !b.alive || a.epoch !== ea || b.epoch !== eb) return;
+      this.establish(a, b);
+      this.establish(b, a);
+    });
+  }
+
+  establish(node, other) {
+    const existing = node.peers.get(other.id);
+    const l = this.link(node.id, other.id);
+    if (existing && existing.epoch === other.epoch) {
+      // Reconnection of a live peering (link was down for less than the dead
+      // timeout). Announces sent meanwhile were lost; resend both, the way the
+      // spec resends unconfirmed announces once loss is evident.
+      existing.lastRecv = this.now;
+      this.log({ kind: 'peer', node: node.id, peer: other.id, up: true, reason: 'reconnected (same epoch): resend announces' });
+      existing.filterForce = true;
+      this.sendTree(node, other.id, true);
+      return;
+    }
+    if (existing) this.removePeer(node, other.id, 'peer restarted (epoch changed)', true);
+    node.peers.set(other.id, {
+      id: other.id,
+      epoch: other.epoch,
+      lastRecv: this.now,
+      lastSent: this.now,
+      measuredAt: this.now + Math.max(this.cfg.mmpFirstSampleMs, 2 * l.latency),
+      decl: null,
+      inFilter: null,
+      lastTreeSentAt: -Infinity,
+      treePending: false,
+      lastFilterSentAt: -Infinity,
+      lastFilterSent: null,
+      filterForce: true,
+      filterSeq: 0,
+      lastReportSentAt: -Infinity,
+      reportPending: false,
+      firstUnanswered: null,
+      suspect: false,
+      activeSince: this.now,
+      probeSentAt: null,
+    });
+    this.log({ kind: 'peer', node: node.id, peer: other.id, up: true, reason: 'Noise IK handshake complete' });
+    this.sendTree(node, other.id, true);
+    // Re-evaluate once the first MMP sample makes this peer "measured".
+    const peer = node.peers.get(other.id);
+    const epoch = node.epoch;
+    this.schedule(peer.measuredAt, () => {
+      if (node.alive && node.epoch === epoch && node.peers.get(other.id) === peer) {
+        this.evaluateParent(node, `first MMP sample from ${other.id}`);
+      }
+    });
+  }
+
+  sendFrame(node, toId, msg) {
+    const peer = node.peers.get(toId);
+    if (peer) peer.lastSent = this.now;
+    this.counters.frames[msg.type] = (this.counters.frames[msg.type] ?? 0) + 1;
+    const l = this.link(node.id, toId);
+    const to = this.nodes.get(toId);
+    if (!l || !l.up) return this.frameLost(msg, node.id, toId, `link ${node.id}-${toId} is down`);
+    if (!to.alive) return this.frameLost(msg, node.id, toId, `${toId} is down`);
+    const toEpoch = to.epoch;
+    this.schedule(this.now + l.latency, () => {
+      if (!l.up) return this.frameLost(msg, node.id, toId, `link ${node.id}-${toId} went down in flight`);
+      if (!to.alive || to.epoch !== toEpoch) return this.frameLost(msg, node.id, toId, `${toId} went down in flight`);
+      this.receiveFrame(to, node.id, msg);
+    });
+  }
+
+  frameLost(msg, from, to, reason) {
+    this.counters.lost[msg.type] = (this.counters.lost[msg.type] ?? 0) + 1;
+    if (msg.type === 'data') {
+      const pkt = msg.pkt;
+      this.log({ kind: 'hop', pid: pkt.pid, pkind: pkt.kind, node: to, action: 'lost', from, reason });
+      this.finish(this.packets.get(pkt.pid), 'lost', reason);
+    } else if (msg.type === 'lookup_req' || msg.type === 'lookup_resp') {
+      this.log({ kind: 'hop', pid: msg.rid + (msg.type === 'lookup_resp' ? '/resp' : ''), pkind: msg.type, node: to, action: 'lost', from, reason });
+    }
+  }
+
+  receiveFrame(node, fromId, msg) {
+    const peer = node.peers.get(fromId);
+    if (!peer) {
+      // No session for this sender: the receiver index is unknown, so the
+      // frame is rejected before decryption (silent drop).
+      return this.frameLost(msg, fromId, node.id, `${node.id} has no session with ${fromId}`);
+    }
+    if (this.now - peer.lastRecv > this.cfg.activeGapMs) peer.activeSince = this.now;
+    peer.lastRecv = this.now;
+    peer.firstUnanswered = null;
+    peer.probeSentAt = null;
+    if (peer.suspect) {
+      peer.suspect = false;
+      this.log({ kind: 'peer', node: node.id, peer: fromId, up: true, reason: 'suspect cleared: frame received' });
+    }
+    if (node.excluded.delete(fromId)) {
+      this.evaluateParent(node, `${fromId} heard from again (parent-candidate exclusion lifted)`);
+    }
+    if (node.decl.parent === fromId && !node.parentConfirmed && this.now > node.parentSince) {
+      node.parentConfirmed = true;
+    }
+    switch (msg.type) {
+      case 'tree':
+        return this.onTreeAnnounce(node, peer, msg);
+      case 'filter':
+        return this.onFilterAnnounce(node, peer, msg);
+      case 'data':
+        this.scheduleReport(node, peer);
+        return this.onPacket(node, msg.pkt, fromId);
+      case 'lookup_req':
+        return this.onLookupRequest(node, fromId, msg);
+      case 'lookup_resp':
+        return this.onLookupResponse(node, fromId, msg);
+      case 'disconnect':
+        return this.removePeer(node, fromId, `Disconnect received (${msg.reason})`);
+      case 'probe':
+        return this.sendFrame(node, fromId, { type: 'probe_ack' });
+      case 'heartbeat':
+      case 'report':
+      case 'probe_ack':
+        return;
+      default:
+        throw new Error(`unknown frame ${msg.type}`);
+    }
+  }
+
+  /** MMP ReceiverReport: at most one per report interval while data arrives. */
+  scheduleReport(node, peer) {
+    if (peer.reportPending) return;
+    const due = Math.max(this.now, peer.lastReportSentAt + this.cfg.reportIntervalMs);
+    peer.reportPending = true;
+    const epoch = node.epoch;
+    this.schedule(due, () => {
+      peer.reportPending = false;
+      if (!node.alive || node.epoch !== epoch || node.peers.get(peer.id) !== peer) return;
+      peer.lastReportSentAt = this.now;
+      this.sendFrame(node, peer.id, { type: 'report' });
+    });
+  }
+
+  removePeer(node, peerId, reason, quiet = false) {
+    if (!node.peers.has(peerId)) return;
+    node.peers.delete(peerId);
+    node.excluded.delete(peerId);
+    this.log({ kind: 'peer', node: node.id, peer: peerId, up: false, reason });
+    if (quiet) return;
+    if (node.decl.parent === peerId) this.evaluateParent(node, `parent ${peerId} removed: ${reason}`);
+    else this.evaluateParent(node, `peer ${peerId} removed: ${reason}`);
+  }
+
+  // ---------------------------------------------------------- tick
+
+  tick(node) {
+    const cfg = this.cfg;
+    const now = this.now;
+    // Liveness: dead timeout, heartbeat, optional suspect rule.
+    for (const peer of [...node.peers.values()]) {
+      if (now - peer.lastRecv > cfg.deadTimeoutMs) {
+        this.removePeer(node, peer.id, `link dead: no frame for ${Math.round((now - peer.lastRecv) / 1000)} s`);
+        continue;
+      }
+      if (cfg.suspectMs > 0 && peer.probeSentAt === null && now - peer.lastRecv >= cfg.suspectMs && peer.lastRecv - peer.activeSince >= cfg.activeMinMs) {
+        peer.probeSentAt = now;
+        this.sendFrame(node, peer.id, { type: 'probe' });
+      }
+      const why = cfg.suspectMs > 0 ? this.suspectReason(peer) : null;
+      if (why) {
+        const l = this.link(node.id, peer.id);
+        if (l.up && this.nodes.get(peer.id).alive) this.counters.falseSuspects++;
+      }
+      if (why) {
+        if (cfg.suspectAction === 'remove') {
+          this.removePeer(node, peer.id, `suspect: ${why}`);
+          continue;
+        }
+        if (!peer.suspect) {
+          peer.suspect = true;
+          this.log({ kind: 'peer', node: node.id, peer: peer.id, up: false, reason: `suspect (avoided in forwarding): ${why}` });
+        }
+      }
+    }
+    for (const peer of node.peers.values()) {
+      if (now - peer.lastSent >= cfg.heartbeatMs) this.sendFrame(node, peer.id, { type: 'heartbeat' });
+    }
+    // Parent confirmation (fips-spanning-tree.md "After Parent Change").
+    const parent = node.decl.parent;
+    if (parent && !node.parentConfirmed) {
+      const p = node.peers.get(parent);
+      if (p && p.lastRecv > node.parentSince) node.parentConfirmed = true;
+      else if (now - node.parentSince > cfg.parentConfirmMs) {
+        node.excluded.add(parent);
+        node.parentConfirmed = true;
+        this.evaluateParent(node, `parent ${parent} silent ${cfg.parentConfirmMs / 1000} s after switch`, { mandatory: true });
+      }
+    }
+    // Periodic re-evaluation (2+ peers).
+    if (now - node.lastReeval >= cfg.reevalMs && node.peers.size >= 2) {
+      node.lastReeval = now;
+      const changed = this.evaluateParent(node, 'periodic re-evaluation');
+      if (!changed) for (const pid of node.peers.keys()) this.sendTree(node, pid, false);
+    }
+    // Expire discovery state.
+    for (const [rid, rr] of node.recentReq) if (now - rr.at > cfg.lookupDedupMs) node.recentReq.delete(rid);
+    // FilterAnnounce leaves on the tick, at most one per peer per debounce.
+    this.sendFilters(node);
+  }
+
+  /**
+   * Proposed rule (DESIGN.md §6). A peer is suspect when either
+   *  (a) we sent it data suspectMs ago and have heard nothing since, or
+   *  (b) it had been sending continuously (gaps <= activeGapMs) for at least
+   *      activeMinMs, then went silent for suspectMs, so we sent it a probe
+   *      (a heartbeat that asks for an answer) and the probe has gone
+   *      unanswered for suspectMs. A peer that merely stopped sending answers
+   *      the probe, so silence alone never removes it.
+   * Both need recent traffic, so an idle link keeps the 30 s dead timeout.
+   */
+  suspectReason(peer) {
+    const cfg = this.cfg;
+    const now = this.now;
+    if (peer.firstUnanswered !== null && now - peer.firstUnanswered >= cfg.suspectMs) {
+      return `data sent ${now - peer.firstUnanswered} ms ago, nothing heard since`;
+    }
+    if (peer.probeSentAt !== null && now - peer.probeSentAt >= cfg.suspectMs) {
+      return `silent ${now - peer.lastRecv} ms after steady frames, probe unanswered ${now - peer.probeSentAt} ms`;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------- spanning tree
+
+  sendTree(node, peerId, changed) {
+    const peer = node.peers.get(peerId);
+    if (!peer) return;
+    const cfg = this.cfg;
+    const send = () => {
+      peer.treePending = false;
+      if (!node.alive || node.peers.get(peerId) !== peer) return;
+      peer.lastTreeSentAt = this.now;
+      const d = node.decl;
+      this.sendFrame(node, peerId, { type: 'tree', seq: d.seq, root: d.root, coords: d.coords.slice() });
+    };
+    if (this.now - peer.lastTreeSentAt >= cfg.announceMinIntervalMs) return send();
+    if (!peer.treePending) {
+      peer.treePending = true; // coalesce: sends the declaration current at expiry
+      this.schedule(peer.lastTreeSentAt + cfg.announceMinIntervalMs, send);
+    }
+  }
+
+  announceAll(node) {
+    for (const pid of node.peers.keys()) this.sendTree(node, pid, true);
+  }
+
+  onTreeAnnounce(node, peer, msg) {
+    if (peer.decl && msg.seq <= peer.decl.seq) {
+      this.counters.treeAnnouncesIgnored++;
+      return;
+    }
+    if (msg.coords[0] !== peer.id) return; // identity mismatch: reject
+    peer.decl = { seq: msg.seq, root: msg.root, coords: msg.coords, depth: msg.coords.length - 1 };
+    this.evaluateParent(node, `TreeAnnounce from ${peer.id} (root ${msg.root}, depth ${msg.coords.length - 1})`);
+  }
+
+  linkCost(node, peer, anyMeasured) {
+    if (this.now < peer.measuredAt) return 1.0; // cold-start default
+    const l = this.link(node.id, peer.id);
+    const srtt = 2 * l.latency;
+    return l.etx * (1 + srtt / 100);
+  }
+
+  /**
+   * Parent selection (fips-spanning-tree.md "Selection Criteria",
+   * "Mandatory Switch Triggers", "Stability Mechanisms").
+   * @returns {boolean} whether the node's declaration changed
+   */
+  evaluateParent(node, why, opts = {}) {
+    if (!node.alive) return false;
+    const cfg = this.cfg;
+    const now = this.now;
+    const peers = [...node.peers.values()];
+    const anyMeasured = peers.some((p) => now >= p.measuredAt);
+    const cands = [];
+    for (const p of peers) {
+      if (!p.decl) continue;
+      if (p.decl.coords.includes(node.id)) continue; // loop rejection
+      cands.push({
+        id: p.id,
+        root: p.decl.root,
+        coords: p.decl.coords,
+        eff: p.decl.depth + this.linkCost(node, p, anyMeasured),
+        measured: now >= p.measuredAt,
+        excluded: node.excluded.has(p.id),
+      });
+    }
+    const addr = (id) => this.addr(id);
+    let smallest = null;
+    for (const c of cands) if (smallest === null || addr(c.root) < addr(smallest)) smallest = c.root;
+    const before = node.decl;
+
+    if (smallest === null || node.addr < addr(smallest)) {
+      if (before.parent !== null) {
+        this.becomeRoot(node, smallest === null ? `${why}: no candidate parent left` : `${why}: own addr smaller than every visible root`);
+        return true;
+      }
+      return false;
+    }
+
+    const onRoot = cands.filter((c) => c.root === smallest);
+    const pick = (pool) => pool.slice().sort((x, y) => x.eff - y.eff || (addr(x.id) < addr(y.id) ? -1 : 1))[0];
+    let tier = onRoot.filter((c) => !c.excluded && (!anyMeasured || c.measured));
+    if (!tier.length) tier = onRoot.filter((c) => !c.excluded);
+    if (!tier.length) tier = onRoot;
+    const best = pick(tier);
+
+    const cur = before.parent;
+    const curCand = cur ? onRoot.find((c) => c.id === cur) : null;
+    let mandatory = null;
+    if (cur === null) mandatory = `better root ${smallest} seen (was self-root)`;
+    else if (!node.peers.has(cur)) mandatory = `parent ${cur} lost`;
+    else if (!curCand) {
+      const pd = node.peers.get(cur).decl;
+      if (pd && pd.coords.includes(node.id)) mandatory = `parent ${cur} now routes through us (loop)`;
+      else if (pd && pd.root !== smallest) mandatory = addr(pd.root) > addr(smallest)
+        ? `better root ${smallest} seen via another peer`
+        : `parent ${cur} moved to root ${pd.root}`;
+      else mandatory = `parent ${cur} no longer a candidate`;
+    } else if (opts.mandatory) mandatory = why;
+
+    if (mandatory) {
+      if (best.id !== cur || !curCand) {
+        this.switchParent(node, best, `${why} -> mandatory: ${mandatory}`, true);
+        return true;
+      }
+    } else if (best.id !== cur && now >= node.holdDownUntil) {
+      if (best.eff < curCand.eff * (1 - cfg.hysteresis)) {
+        this.switchParent(node, best, `${why} -> cost: ${best.id} eff ${fmtCost(best.eff)} < ${cur} eff ${fmtCost(curCand.eff)} x ${1 - cfg.hysteresis}`, false);
+        return true;
+      }
+    }
+    // Same parent: follow its coordinate if it moved (depth change, mid-chain swap, root change).
+    const pd = node.peers.get(before.parent)?.decl;
+    if (pd) {
+      const coords = [node.id, ...pd.coords];
+      if (!sameCoords(coords, before.coords)) {
+        this.setDecl(node, before.parent, coords, `${why} -> parent ${before.parent} moved`);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  switchParent(node, cand, reason, mandatory) {
+    const cfg = this.cfg;
+    const old = node.decl.parent;
+    this.counters.parentSwitches++;
+    // Flap dampening: fixed window opened by the first switch.
+    if (this.now - node.flap.windowStart > cfg.flapWindowMs) node.flap = { windowStart: this.now, count: 0 };
+    node.flap.count++;
+    node.holdDownUntil = this.now + cfg.holdDownMs;
+    if (node.flap.count >= cfg.flapThreshold) {
+      node.holdDownUntil = this.now + cfg.flapDampeningMs;
+      node.flap = { windowStart: -Infinity, count: 0 };
+      reason += ' [flap dampening engaged]';
+    }
+    node.parentSince = this.now;
+    node.parentConfirmed = false;
+    this.setDecl(node, cand.id, [node.id, ...cand.coords], reason, old);
+  }
+
+  becomeRoot(node, reason) {
+    node.parentSince = this.now;
+    node.parentConfirmed = true;
+    this.setDecl(node, null, [node.id], reason, node.decl.parent);
+  }
+
+  setDecl(node, parent, coords, reason, oldParent = node.decl.parent) {
+    const oldRoot = node.decl.root;
+    node.decl = { seq: node.decl.seq + 1, parent, root: coords[coords.length - 1], coords };
+    // Selective coordinate cache invalidation: drop entries that route
+    // through this node or sit under another root.
+    const rootChanged = oldRoot !== node.decl.root;
+    for (const [id, e] of node.coordCache) {
+      const underOtherRoot = e.coords[e.coords.length - 1] !== node.decl.root;
+      if (e.coords.includes(node.id) || (rootChanged && underOtherRoot)) node.coordCache.delete(id);
+    }
+    this.logTree(node, reason, oldParent);
+    this.announceAll(node);
+  }
+
+  logTree(node, reason, oldParent) {
+    const d = node.decl;
+    this.log({
+      kind: 'tree',
+      node: node.id,
+      parent: d.parent,
+      oldParent: oldParent ?? null,
+      root: d.root,
+      depth: d.coords.length - 1,
+      coords: d.coords.slice(),
+      seq: d.seq,
+      reason,
+    });
+  }
+
+  treePeers(node) {
+    const out = [];
+    for (const p of node.peers.values()) {
+      if (p.id === node.decl.parent || (p.decl && p.decl.coords[1] === node.id)) out.push(p);
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------- bloom filters
+
+  outboundFilter(node, toId, treePeers) {
+    const f = new Bloom(this.cfg.bloomBits, this.cfg.bloomK);
+    f.add(node.addr);
+    for (const t of treePeers) if (t.id !== toId && t.inFilter) f.merge(t.inFilter);
+    return f;
+  }
+
+  sendFilters(node) {
+    const cfg = this.cfg;
+    const tps = this.treePeers(node);
+    for (const peer of node.peers.values()) {
+      if (this.now - peer.lastFilterSentAt < cfg.announceMinIntervalMs) continue;
+      const f = this.outboundFilter(node, peer.id, tps);
+      if (!peer.filterForce && f.equals(peer.lastFilterSent)) continue;
+      peer.filterForce = false;
+      peer.lastFilterSent = f;
+      peer.lastFilterSentAt = this.now;
+      peer.filterSeq++;
+      this.sendFrame(node, peer.id, { type: 'filter', seq: peer.filterSeq, bloom: f.clone() });
+    }
+  }
+
+  onFilterAnnounce(node, peer, msg) {
+    if (msg.bloom.estimatedFpr() > this.cfg.maxInboundFpr) {
+      this.counters.filtersRejectedFpr++;
+      return; // antipoison cap: silent drop, previous filter kept
+    }
+    peer.inFilter = msg.bloom;
+  }
+
+  // ---------------------------------------------------------- data plane
+
+  /** A traffic generator asks `flow.from` to send one datagram to `flow.to`. */
+  originate(pid, flow) {
+    const rec = {
+      id: pid,
+      kind: 'data',
+      flow: flow.id,
+      from: flow.from,
+      to: flow.to,
+      sentAt: this.now,
+      path: [],
+      fate: null,
+      reason: null,
+      at: null,
+    };
+    this.packets.set(pid, rec);
+    this.packetOrder.push(pid);
+    const node = this.nodes.get(flow.from);
+    if (!node.alive) {
+      this.log({ kind: 'hop', pid, pkind: 'data', node: node.id, action: 'drop', reason: 'source is down' });
+      return this.finish(rec, 'dropped', `source ${node.id} is down`);
+    }
+    this.sendFromSource(node, rec);
+  }
+
+  sendFromSource(node, rec) {
+    const pkt = { pid: rec.id, kind: 'data', src: node.id, dst: rec.to, hops: 0 };
+    if (rec.to === node.id || node.peers.has(rec.to)) return this.onPacket(node, pkt, null);
+    const cached = node.coordCache.get(rec.to);
+    if (cached && cached.verified && this.now - cached.at <= this.cfg.coordTtlMs) {
+      pkt.dstCoords = cached.coords;
+      pkt.srcCoords = node.decl.coords.slice();
+      return this.onPacket(node, pkt, null);
+    }
+    // No coordinates: queue (bounded) and discover.
+    let q = node.sendQueue.get(rec.to);
+    if (!q) node.sendQueue.set(rec.to, (q = []));
+    q.push(rec);
+    rec.queued = true;
+    if (!rec.path.length) rec.path.push(node.id);
+    this.log({ kind: 'hop', pid: rec.id, pkind: 'data', node: node.id, action: 'queue', reason: `no coordinates for ${rec.to}: queued (${q.length}/${this.cfg.sourceQueueMax}) pending discovery` });
+    if (q.length > this.cfg.sourceQueueMax) {
+      const old = q.shift();
+      old.queued = false;
+      this.log({ kind: 'hop', pid: old.id, pkind: 'data', node: node.id, action: 'drop', reason: 'source queue overflow' });
+      this.finish(old, 'dropped', 'source queue overflow');
+    }
+    this.startLookup(node, rec.to, 'no cached coordinates');
+  }
+
+  onPacket(node, pkt, fromId) {
+    const rec = this.packets.get(pkt.pid);
+    const queuedHere = pkt.hops === 0 && rec.path.length === 1 && rec.path[0] === node.id;
+    if (!queuedHere) {
+      if (rec.path.includes(node.id)) {
+        rec.revisit = true; // arrived back at a node it already passed
+        this.counters.revisits++;
+      }
+      rec.path.push(node.id);
+    }
+    // Local delivery.
+    if (pkt.dst === node.id) {
+      this.log({ kind: 'hop', pid: pkt.pid, pkind: pkt.kind, node: node.id, action: 'deliver', rule: 'local', reason: 'destination node_addr is ours' });
+      this.finish(rec, 'delivered', `delivered after ${pkt.hops} hop(s)`);
+      if (pkt.kind === 'signal') this.onSignal(node, pkt);
+      if (pkt.kind === 'setup') {
+        // SessionSetup carried both coordinates; the SessionAck carries them
+        // back so the return path warms its caches too.
+        node.coordCache.set(pkt.src, { coords: pkt.srcCoords, at: this.now, verified: false });
+        this.sendControl(node, 'ack', pkt.src, pkt.srcCoords, pkt.pid);
+      }
+      return;
+    }
+    // Transit caches coordinates carried by the packet (CP-flag warming).
+    if (pkt.srcCoords) node.coordCache.set(pkt.src, { coords: pkt.srcCoords, at: this.now, verified: false });
+    if (pkt.dstCoords && !node.coordCache.get(pkt.dst)?.verified) {
+      node.coordCache.set(pkt.dst, { coords: pkt.dstCoords, at: this.now, verified: false });
+    }
+    if (pkt.hops >= this.cfg.hopLimit) {
+      this.log({ kind: 'hop', pid: pkt.pid, pkind: pkt.kind, node: node.id, action: 'drop', rule: 'hop-limit', reason: `hop limit ${this.cfg.hopLimit} reached` });
+      return this.finish(rec, 'dropped', 'hop limit reached');
+    }
+    let dstCoords = pkt.dstCoords;
+    if (!dstCoords && pkt.kind === 'signal') dstCoords = this.cachedCoords(node, pkt.dst);
+    const dec = this.findNextHop(node, pkt.dst, dstCoords, pkt.prevDist);
+    if (dec.next) {
+      this.log({ kind: 'hop', pid: pkt.pid, pkind: pkt.kind, node: node.id, action: 'forward', next: dec.next, rule: dec.rule, reason: dec.reason, dist: dec.selfDist });
+      // Loop: the same node forwards the same packet again without being any
+      // closer to the destination than when it forwarded it before.
+      const d = dec.rule === 'direct' ? 1 : dec.selfDist;
+      rec.fwdDist ??= new Map();
+      if (rec.fwdDist.has(node.id) && !(d < rec.fwdDist.get(node.id))) {
+        rec.loop = true;
+        this.counters.loops++;
+      }
+      rec.fwdDist.set(node.id, d);
+      pkt.hops++;
+      pkt.prevDist = dec.selfDist;
+      const peer = node.peers.get(dec.next);
+      if (peer.firstUnanswered === null) peer.firstUnanswered = this.now;
+      this.sendFrame(node, dec.next, { type: 'data', pkt });
+      return;
+    }
+    this.log({ kind: 'hop', pid: pkt.pid, pkind: pkt.kind, node: node.id, action: 'drop', rule: dec.rule, reason: dec.reason, dist: dec.selfDist });
+    const fateReason = `${dec.rule} at ${node.id}: ${dec.reason}`;
+    this.finish(rec, 'dropped', fateReason);
+    if (pkt.kind === 'signal') return; // never signal about a signal
+    if (node.id === pkt.src) {
+      this.startLookup(node, pkt.dst, `send found no next hop (${dec.rule})`);
+    } else {
+      this.sendSignal(node, dec.rule === 'coords-required' ? 'CoordsRequired' : 'PathBroken', pkt);
+    }
+  }
+
+  cachedCoords(node, id) {
+    const e = node.coordCache.get(id);
+    if (!e || this.now - e.at > this.cfg.coordTtlMs) return undefined;
+    return e.coords;
+  }
+
+  /**
+   * find_next_hop() priority chain (fips-mesh-operation.md "Routing
+   * Decision Process"). Steps 1 (local) is handled by the caller.
+   */
+  findNextHop(node, dst, dstCoords, prevDist) {
+    const usable = (p) => !(p.suspect && this.cfg.suspectAction === 'avoid');
+    // 2. Direct peer.
+    const direct = node.peers.get(dst);
+    if (direct && usable(direct)) return { next: dst, rule: 'direct', reason: `${dst} is an authenticated neighbour` };
+    // 3. Coordinate cache check.
+    if (!dstCoords) return { next: null, rule: 'coords-required', reason: `no coordinates for ${dst}; bloom filters not consulted` };
+    const selfDist = treeDistance(node.decl.coords, dstCoords);
+    // Simulator rule (DESIGN.md §2): receiver-side strict-progress fence.
+    if (this.cfg.progressFence && prevDist !== undefined && !(selfDist < prevDist)) {
+      return { next: null, rule: 'no-progress', selfDist, reason: `our distance ${fmtD(selfDist)} is not below the previous hop's ${fmtD(prevDist)} (stale view upstream)` };
+    }
+    const dstAddr = this.addr(dst);
+    const closer = [];
+    const notes = [];
+    for (const p of node.peers.values()) {
+      if (!usable(p)) { notes.push(`${p.id}:suspect`); continue; }
+      const d = p.decl ? treeDistance(p.decl.coords, dstCoords) : Infinity;
+      const hit = p.inFilter ? p.inFilter.has(dstAddr) : false;
+      const cost = this.linkCost(node, p);
+      if (d < selfDist) closer.push({ id: p.id, d, hit, cost });
+      else notes.push(`${p.id}:d=${fmtD(d)}${hit ? '+bloom' : ''}`);
+    }
+    const addr = (id) => this.addr(id);
+    const describe = (c) => `${c.id}(cost ${fmtCost(c.cost)}, d=${fmtD(c.d)}${c.hit ? ', bloom' : ''})`;
+    // 4. Bloom-guided: (link_cost, tree_distance, node_addr) among closer peers.
+    const bloom = closer.filter((c) => c.hit);
+    if (bloom.length) {
+      bloom.sort((x, y) => x.cost - y.cost || x.d - y.d || (addr(x.id) < addr(y.id) ? -1 : 1));
+      return {
+        next: bloom[0].id,
+        rule: 'bloom',
+        selfDist,
+        reason: `self d=${fmtD(selfDist)}; bloom hits closer: ${bloom.map(describe).join(' ')}${notes.length ? `; not closer: ${notes.join(' ')}` : ''}`,
+      };
+    }
+    // 5. Greedy tree routing: minimise tree distance.
+    if (closer.length) {
+      closer.sort((x, y) => x.d - y.d || x.cost - y.cost || (addr(x.id) < addr(y.id) ? -1 : 1));
+      return {
+        next: closer[0].id,
+        rule: 'greedy',
+        selfDist,
+        reason: `self d=${fmtD(selfDist)}; no bloom hit among closer peers; closest: ${closer.map(describe).join(' ')}`,
+      };
+    }
+    return {
+      next: null,
+      rule: 'path-broken',
+      selfDist,
+      reason: `self d=${fmtD(selfDist)}; no peer strictly closer${notes.length ? ` (${notes.join(' ')})` : ' (no peers)'}`,
+    };
+  }
+
+  /**
+   * Session-layer control datagram that carries coordinates in the clear and
+   * so warms transit caches: SessionSetup after discovery (forward path) and
+   * the SessionAck it triggers (return path). Not end-to-end modelled beyond that.
+   */
+  sendControl(node, kind, dst, dstCoords, aboutPid) {
+    this.ctlCounter = (this.ctlCounter ?? 0) + 1;
+    const pid = kind === 'setup' ? `S${this.ctlCounter}:${node.id}>${dst}` : `${aboutPid}/ack`;
+    const rec = { id: pid, kind, from: node.id, to: dst, sentAt: this.now, path: [], fate: null, reason: null, at: null };
+    this.packets.set(pid, rec);
+    this.packetOrder.push(pid);
+    this.onPacket(node, { pid, kind, src: node.id, dst, hops: 0, srcCoords: node.decl.coords.slice(), dstCoords }, null);
+  }
+
+  sendSignal(node, type, about) {
+    const key = `${about.src}`;
+    const last = node.errLast.get(key) ?? -Infinity;
+    if (this.now - last < this.cfg.errorRateLimitMs) return;
+    node.errLast.set(key, this.now);
+    const pid = `${about.pid}!${type === 'PathBroken' ? 'PB' : 'CR'}@${node.id}`;
+    const rec = { id: pid, kind: 'signal', signal: type, about: about.pid, from: node.id, to: about.src, sentAt: this.now, path: [], fate: null, reason: null, at: null };
+    this.packets.set(pid, rec);
+    this.packetOrder.push(pid);
+    this.onPacket(node, { pid, kind: 'signal', signal: type, src: node.id, dst: about.src, target: about.dst, hops: 0 }, null);
+  }
+
+  onSignal(node, pkt) {
+    // Source recovery: keep verified coordinates while discovery re-validates.
+    this.startLookup(node, pkt.target, `${pkt.signal} from ${pkt.src}`);
+  }
+
+  finish(rec, fate, reason) {
+    if (!rec || rec.fate) return;
+    rec.fate = fate;
+    rec.reason = reason;
+    rec.at = this.now;
+    rec.queued = false;
+  }
+
+  // ---------------------------------------------------------- discovery
+
+  lookupTargets(node, target, except) {
+    const addr = this.addr(target);
+    const tree = this.treePeers(node).filter((p) => p.id !== except && p.inFilter?.has(addr));
+    if (tree.length) return { mode: 'tree', peers: tree.map((p) => p.id) };
+    const tps = new Set(this.treePeers(node).map((p) => p.id));
+    const other = [...node.peers.values()].filter((p) => p.id !== except && !tps.has(p.id) && p.inFilter?.has(addr));
+    if (other.length) return { mode: 'non-tree fallback', peers: other.map((p) => p.id) };
+    return { mode: 'none', peers: [] };
+  }
+
+  startLookup(node, target, why) {
+    if (node.pendingLookups.has(target)) return;
+    const addr = this.addr(target);
+    const any = [...node.peers.values()].some((p) => p.inFilter?.has(addr));
+    if (!any) {
+      // OPEN choice: a failed re-validation also drops verified coordinates.
+      node.coordCache.delete(target);
+      this.log({ kind: 'lookup', node: node.id, target, action: 'skip', reason: `bloom pre-check: no peer's filter contains ${target} (${why})` });
+      return this.failQueue(node, target, 'unreachable', `bloom pre-check at ${node.id}: no peer advertises ${target}`);
+    }
+    const pending = { target, attempt: 0, rids: [], why };
+    node.pendingLookups.set(target, pending);
+    this.lookupAttempt(node, pending);
+  }
+
+  lookupAttempt(node, pending) {
+    const cfg = this.cfg;
+    const rid = `L${++this.ridCounter}:${node.id}>${pending.target}`;
+    pending.rids.push(rid);
+    const attempt = pending.attempt;
+    const t = this.lookupTargets(node, pending.target, null);
+    this.log({ kind: 'lookup', node: node.id, target: pending.target, rid, action: 'start', attempt: attempt + 1, reason: `${pending.why}; attempt ${attempt + 1}/${cfg.lookupAttemptsMs.length} to ${t.peers.join(',') || 'nobody'} (${t.mode})` });
+    for (const p of t.peers) this.sendFrame(node, p, { type: 'lookup_req', rid, target: pending.target, origin: node.id, ttl: cfg.lookupTtl });
+    const epoch = node.epoch;
+    if (!t.peers.length && cfg.lookupHoldEmpty) {
+      // Variant rule (DESIGN.md §6): an attempt that found no peer to carry
+      // it is sent at the first tick when a filter matches, within its window.
+      const deadline = this.now + cfg.lookupAttemptsMs[attempt];
+      const recheck = () => {
+        if (!node.alive || node.epoch !== epoch || node.pendingLookups.get(pending.target) !== pending || pending.attempt !== attempt) return;
+        const t2 = this.lookupTargets(node, pending.target, null);
+        if (t2.peers.length) {
+          this.log({ kind: 'lookup', node: node.id, target: pending.target, rid, action: 'start', attempt: attempt + 1, reason: `held attempt ${attempt + 1} sent once a filter matched: to ${t2.peers.join(',')} (${t2.mode})` });
+          for (const p of t2.peers) this.sendFrame(node, p, { type: 'lookup_req', rid, target: pending.target, origin: node.id, ttl: cfg.lookupTtl });
+        } else if (this.now + cfg.tickMs < deadline) this.schedule(this.now + cfg.tickMs, recheck);
+      };
+      this.schedule(this.now + cfg.tickMs, recheck);
+    }
+    this.schedule(this.now + cfg.lookupAttemptsMs[attempt], () => {
+      if (!node.alive || node.epoch !== epoch || node.pendingLookups.get(pending.target) !== pending || pending.attempt !== attempt) return;
+      pending.attempt++;
+      if (pending.attempt < cfg.lookupAttemptsMs.length) return this.lookupAttempt(node, pending);
+      node.pendingLookups.delete(pending.target);
+      node.coordCache.delete(pending.target);
+      const total = cfg.lookupAttemptsMs.reduce((a, b) => a + b, 0) / 1000;
+      this.log({ kind: 'lookup', node: node.id, target: pending.target, action: 'fail', reason: `no LookupResponse after ${cfg.lookupAttemptsMs.length} attempts (${total} s)` });
+      this.failQueue(node, pending.target, 'unreachable', `discovery for ${pending.target} timed out after ${total} s`);
+    });
+  }
+
+  failQueue(node, target, fate, reason) {
+    const q = node.sendQueue.get(target);
+    if (!q) return;
+    node.sendQueue.delete(target);
+    for (const rec of q) {
+      this.log({ kind: 'hop', pid: rec.id, pkind: 'data', node: node.id, action: 'drop', rule: 'unreachable', reason });
+      this.finish(rec, fate, reason);
+    }
+  }
+
+  onLookupRequest(node, fromId, m) {
+    const cfg = this.cfg;
+    const L = (action, reason, extra = {}) => this.log({ kind: 'hop', pid: m.rid, pkind: 'lookup_req', node: node.id, action, from: fromId, reason, ...extra });
+    const pend = node.pendingLookups.get(m.target);
+    if (m.origin === node.id || (pend && pend.rids.includes(m.rid))) return L('drop', 'own request looped back (req_own_loopback)');
+    const rr = node.recentReq.get(m.rid);
+    if (rr && this.now - rr.at <= cfg.lookupDedupMs) return L('drop', 'duplicate request_id');
+    if (m.target === node.id) {
+      L('deliver', 'we are the target: answer with signed coordinates');
+      return this.sendFrame(node, fromId, {
+        type: 'lookup_resp',
+        rid: m.rid,
+        target: node.id,
+        coords: node.decl.coords.slice(),
+        proof: `${m.rid}|${node.id}|${node.decl.coords.join('.')}`,
+      });
+    }
+    if (m.ttl - 1 <= 0) return L('drop', 'lookup TTL exhausted');
+    const t = this.lookupTargets(node, m.target, fromId);
+    if (!t.peers.length) return L('drop', `no tree or non-tree peer's bloom contains ${m.target}`);
+    const key = `${fromId}|${m.target}`;
+    const last = node.fwdLimiter.get(key) ?? -Infinity;
+    if (this.now - last < cfg.lookupForwardMinIntervalMs) return L('drop', `transit rate limit: forwarded ${m.target} from ${fromId} ${this.now - last} ms ago`);
+    node.fwdLimiter.set(key, this.now);
+    node.recentReq.set(m.rid, { from: fromId, target: m.target, forwardedTo: t.peers, at: this.now, relayed: [] });
+    L('forward', `bloom-guided (${t.mode}) to ${t.peers.join(',')}`, { next: t.peers.join(',') });
+    for (const p of t.peers) this.sendFrame(node, p, { ...m, ttl: m.ttl - 1 });
+  }
+
+  onLookupResponse(node, fromId, m) {
+    const cfg = this.cfg;
+    const pid = `${m.rid}/resp`;
+    const L = (action, reason, extra = {}) => this.log({ kind: 'hop', pid, pkind: 'lookup_resp', node: node.id, action, from: fromId, reason, ...extra });
+    const pend = node.pendingLookups.get(m.target);
+    if (pend && pend.rids.slice(-cfg.lookupRecordedIds).includes(m.rid)) {
+      if (m.proof !== `${m.rid}|${m.target}|${m.coords.join('.')}`) return L('drop', 'proof verification failed');
+      node.pendingLookups.delete(m.target);
+      node.coordCache.set(m.target, { coords: m.coords, at: this.now, verified: true });
+      L('deliver', `originator: verified coordinates ${m.coords.join('>')}`);
+      if (!node.peers.has(m.target)) this.sendControl(node, 'setup', m.target, m.coords);
+      this.log({ kind: 'lookup', node: node.id, target: m.target, rid: m.rid, action: 'done', reason: `coordinates for ${m.target}: ${m.coords.join('>')}` });
+      const q = node.sendQueue.get(m.target) ?? [];
+      node.sendQueue.delete(m.target);
+      for (const rec of q) {
+        rec.queued = false;
+        this.sendFromSource(node, rec);
+      }
+      return;
+    }
+    const rr = node.recentReq.get(m.rid);
+    if (!rr || this.now - rr.at > cfg.lookupDedupMs) return L('drop', 'reverse-path entry missing or expired');
+    if (rr.target !== m.target || !rr.forwardedTo.includes(fromId)) return L('drop', 'relay ineligible (not from a peer we forwarded to)');
+    if (rr.relayed.includes(m.proof)) return L('drop', 'response already relayed (loop guard)');
+    rr.relayed.push(m.proof);
+    if (rr.relayed.length > 8) rr.relayed.shift();
+    L('forward', `reverse path to ${rr.from}`, { next: rr.from });
+    this.sendFrame(node, rr.from, m);
+  }
+
+  // ---------------------------------------------------------- results
+
+  results() {
+    const packets = this.packetOrder.map((pid) => {
+      const r = this.packets.get(pid);
+      const out = { id: r.id, kind: r.kind, from: r.from, to: r.to, sentAt: r.sentAt, fate: r.fate, reason: r.reason, path: r.path };
+      if (r.kind === 'signal') { out.signal = r.signal; out.about = r.about; }
+      if (r.fate === 'delivered') out.latencyMs = r.at - r.sentAt;
+      if (r.revisit) out.revisit = true;
+      if (r.loop) out.loop = true;
+      return out;
+    });
+    const tree = {};
+    for (const n of this.nodes.values()) {
+      tree[n.id] = n.alive ? { root: n.decl.root, parent: n.decl.parent, depth: n.decl.coords.length - 1 } : { down: true };
+    }
+    const data = packets.filter((p) => p.kind === 'data');
+    const summary = {
+      data: data.length,
+      delivered: data.filter((p) => p.fate === 'delivered').length,
+      dropped: data.filter((p) => p.fate === 'dropped').length,
+      lost: data.filter((p) => p.fate === 'lost').length,
+      unreachable: data.filter((p) => p.fate === 'unreachable').length,
+      unresolved: data.filter((p) => p.fate === 'unresolved' || p.fate === 'in-flight').length,
+      signals: packets.length - data.length,
+      revisits: this.counters.revisits,
+      loops: this.counters.loops,
+      parentSwitches: this.counters.parentSwitches,
+    };
+    if (this.cfg.suspectMs > 0) summary.falseSuspects = this.counters.falseSuspects;
+    return { scenario: this.sc.name, summary, finalTree: tree, packets };
+  }
+}
+
+function newNode(n) {
+  return {
+    id: n.id,
+    addr: n.addr,
+    startDown: n.startDown === true,
+    alive: false,
+    epoch: 0,
+    decl: null,
+    peers: new Map(),
+  };
+}
+
+function linkKey(a, b) {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+function runScenario(sc, overrides) {
+  return new Sim(sc, overrides).run();
+}
+
+return { Sim, normalizeScenario, randomScenario, traceLine, linkKey };
+})();
+const DATA = {"scenarios":[{"name":"01-line-basic","raw":{"name":"01-line-basic","description":"Cold start on a chain: discovery, then multi-hop delivery both ways, plus a direct-peer send.","topology":"line5.json","duration":40,"traffic":[{"id":"AtoE","at":15,"from":"A","to":"E","count":2,"interval":1},{"id":"EtoA","at":16,"from":"E","to":"A"},{"id":"BtoC","at":17,"from":"B","to":"C"},{"id":"DtoB","at":18,"from":"D","to":"B"}],"expect":[{"packet":"AtoE.0","fate":"delivered","path":["A","B","C","D","E"]},{"packet":"AtoE.1","fate":"delivered","path":["A","B","C","D","E"]},{"packet":"EtoA.0","fate":"delivered","path":["E","D","C","B","A"]},{"packet":"BtoC.0","fate":"delivered","path":["B","C"]},{"packet":"DtoB.0","fate":"delivered","path":["D","C","B"]},{"tree":{"A":{"root":"A","parent":null,"depth":0},"E":{"root":"A","parent":"D","depth":4}}}]}},{"name":"02-unreachable","raw":{"name":"02-unreachable","description":"G is in the topology but never comes up, so no bloom filter ever contains it: the source's bloom pre-check refuses the lookup at once. A send to a node that left the mesh is refused the same way once filters drop it.","topology":"line5.json","duration":120,"events":[{"at":30,"type":"node_leave","node":"E"}],"traffic":[{"id":"AtoG","at":15,"from":"A","to":"G"},{"id":"AtoE","at":20,"from":"A","to":"E"},{"id":"BtoE","at":60,"from":"B","to":"E"}],"expect":[{"packet":"AtoG.0","fate":"unreachable","path":["A"],"reasonIncludes":"bloom pre-check"},{"packet":"AtoE.0","fate":"delivered","path":["A","B","C","D","E"]},{"packet":"BtoE.0","fate":"unreachable","reasonIncludes":"bloom pre-check"}]}},{"name":"03-link-fail-reroute","raw":{"name":"03-link-fail-reroute","description":"Ring of six, steady A->D traffic. At 40 s the C-D link fails silently. Packets sent into the dead link are lost until the 30 s dead timeout; D then re-parents to E, C answers the stale route with PathBroken, A rediscovers D and traffic resumes via F-E. At 150 s the link returns: the tree does not move back (hysteresis), so the new path stays.","topology":"ring6.json","duration":200,"events":[{"at":40,"type":"link_down","link":"C-D"},{"at":150,"type":"link_up","link":"C-D"}],"traffic":[{"id":"AtoD","at":20,"from":"A","to":"D","count":171,"interval":1}],"expect":[{"packet":"AtoD.0","fate":"delivered","path":["A","B","C","D"]},{"packet":"AtoD.19","fate":"delivered","path":["A","B","C","D"]},{"packet":"AtoD.20","fate":"lost"},{"packet":"AtoD.100","fate":"delivered","path":["A","F","E","D"]},{"packet":"AtoD.170","fate":"delivered","path":["A","F","E","D"]},{"tree":{"D":{"parent":"E","root":"A","depth":3}}}]}},{"name":"04-node-leave","raw":{"name":"04-node-leave","description":"Ring of six, A->D traffic through C. At 40 s C departs cleanly (Disconnect), so B and D learn at once; recovery costs only reconvergence plus rediscovery, not the dead timeout. C returns at 100 s.","topology":"ring6.json","duration":160,"events":[{"at":40,"type":"node_leave","node":"C"},{"at":100,"type":"node_join","node":"C"}],"traffic":[{"id":"AtoD","at":20,"from":"A","to":"D","count":121,"interval":1}],"expect":[{"packet":"AtoD.19","fate":"delivered","path":["A","B","C","D"]},{"packet":"AtoD.30","fate":"delivered","path":["A","F","E","D"]},{"packet":"AtoD.120","fate":"delivered","path":["A","F","E","D"]},{"flow":"AtoD","minDelivered":115},{"tree":{"C":{"root":"A","parent":"B"}}}]}},{"name":"05-partition-merge","raw":{"name":"05-partition-merge","description":"Two sites joined by bridge C-D. The bridge fails at 30 s. After the dead timeout site 2 elects its own root D and filters drop site 1. A still holds verified coordinates for F, so its first send rides them into the cut and C answers PathBroken; A's rediscovery fails the bloom pre-check, A drops the coordinates, and the next send is refused as unreachable. The bridge returns at 120 s and the mesh re-merges under root A.","topology":"two-sites.json","duration":200,"events":[{"at":30,"type":"link_down","link":"C-D"},{"at":120,"type":"link_up","link":"C-D"}],"traffic":[{"id":"pre","at":15,"from":"A","to":"F"},{"id":"mid","at":90,"from":"A","to":"F","count":2,"interval":1},{"id":"site2","at":95,"from":"E","to":"F"},{"id":"post","at":150,"from":"A","to":"F"}],"expect":[{"packet":"pre.0","fate":"delivered","path":["A","C","D","F"]},{"packet":"mid.0","fate":"dropped","path":["A","C"],"reasonIncludes":"path-broken at C"},{"packet":"mid.1","fate":"unreachable","path":["A"],"reasonIncludes":"bloom pre-check"},{"packet":"site2.0","fate":"delivered","path":["E","F"]},{"packet":"post.0","fate":"delivered","path":["A","C","D","F"]},{"tree":{"F":{"root":"A"},"D":{"parent":"C","root":"A"}}}]}},{"name":"06-cost-ranking","raw":{"name":"06-cost-ranking","description":"Link cost decides the tree and the bloom ranking, and hold-down delays the cost switch. R-Y is slow (cost 3.0). Y first takes R as parent (mandatory better-root switch at 0.3 s, before X knows root R); the cost-based move to X (effective depth 1 + 1.1 = 2.1 < 3.0 x 0.8) is non-mandatory, so the 30 s hold-down defers it to the 60 s periodic re-evaluation. Before: R->Z goes R>Y>Z. After: X (d=2) and Y (d=1) are both closer with bloom hits, link_cost is compared first, so the cheaper X wins over the nearer Y. R->Y still goes direct (priority step 2) over the slow link. R's first send at 75 s still uses the coordinates its 15 s lookup verified (Z under Y directly); against them no peer is closer, so the send fails at the source and triggers rediscovery, and the next packet takes the new path. Z->R: Y has R as a direct peer, so step 2 sends it straight over the slow link rather than down the tree via X.","topology":"cost-diamond.json","duration":100,"traffic":[{"id":"early","at":15,"from":"R","to":"Z"},{"id":"RtoZ","at":75,"from":"R","to":"Z","count":2,"interval":1},{"id":"RtoY","at":77,"from":"R","to":"Y"},{"id":"ZtoR","at":78,"from":"Z","to":"R"}],"expect":[{"packet":"early.0","fate":"delivered","path":["R","Y","Z"]},{"packet":"RtoZ.0","fate":"dropped","path":["R"],"reasonIncludes":"path-broken at R"},{"packet":"RtoZ.1","fate":"delivered","path":["R","X","Y","Z"]},{"packet":"RtoY.0","fate":"delivered","path":["R","Y"]},{"packet":"ZtoR.0","fate":"delivered","path":["Z","Y","R"]},{"tree":{"Y":{"parent":"X","depth":2},"Z":{"parent":"Y","depth":3}}}]}},{"name":"07-grid-shortcut","raw":{"name":"07-grid-shortcut","description":"3x3 grid with hashed node_addrs; n22 has the smallest (02d7...) and is root. Tree edges: n22-n12, n22-n21, n12-n02, n12-n11, n11-n01, n01-n00, n21-n20, n20-n10; mesh shortcuts: n00-n10, n01-n02, n10-n11, n11-n21. c (n10->n12): the tree route climbs n20, n21, n22 (4 hops) but the non-tree peer n11 is at d=1 with a bloom hit, so it takes 2 hops. d (n21->n01) likewise shortcuts through n11. a (n00->n22): at n01 both n02 (via shortcut) and n11 (parent) sit at d=2 with equal cost, so node_addr breaks the tie (n02 373e... < n11 69c7...).","topology":"grid3x3.json","duration":60,"traffic":[{"id":"a","at":20,"from":"n00","to":"n22"},{"id":"b","at":21,"from":"n20","to":"n02"},{"id":"c","at":22,"from":"n10","to":"n12"},{"id":"d","at":23,"from":"n21","to":"n01"}],"expect":[{"packet":"a.0","fate":"delivered","path":["n00","n01","n02","n12","n22"]},{"packet":"b.0","fate":"delivered","path":["n20","n21","n22","n12","n02"]},{"packet":"c.0","fate":"delivered","path":["n10","n11","n12"]},{"packet":"d.0","fate":"delivered","path":["n21","n11","n01"]},{"tree":{"n22":{"root":"n22","parent":null},"n10":{"parent":"n20","depth":3},"n11":{"parent":"n12","depth":2}}}]}},{"name":"08-bloom-false-positives","raw":{"name":"08-bloom-false-positives","description":"Same grid, but filters shrunk to 32 bits with k=2 (and the antipoison cap lifted) so nearly every filter claims nearly every node. False positives only widen the candidate set: a bloom hit still has to be strictly closer, so every packet is delivered and none loops; some paths change because the cheapest closer peer with a (false) hit now wins.","topology":"grid3x3.json","duration":60,"config":{"bloomBits":32,"bloomK":2,"maxInboundFpr":1},"traffic":[{"id":"a","at":20,"from":"n00","to":"n22"},{"id":"b","at":21,"from":"n20","to":"n02"},{"id":"c","at":22,"from":"n10","to":"n12"},{"id":"d","at":23,"from":"n21","to":"n01"},{"id":"e","at":24,"from":"n02","to":"n20"},{"id":"f","at":25,"from":"n00","to":"n21"}],"expect":[{"flow":"a","allFate":"delivered"},{"flow":"b","allFate":"delivered"},{"flow":"c","allFate":"delivered"},{"flow":"d","allFate":"delivered"},{"flow":"e","allFate":"delivered"},{"flow":"f","allFate":"delivered"}]}},{"name":"09-crash-restart","raw":{"name":"09-crash-restart","description":"Line of five, E->A traffic. Transit C crashes silently at 30 s. There is no Disconnect and no other path, so D keeps forwarding into the dead peering and those packets are lost. C restarts at 45 s with a new epoch, before its peers' 30 s dead timeout: the handshake's epoch mismatch replaces the stale peering at once. One packet meets C before its tree has re-formed (the progress fence drops it, and C cannot return a signal because it lost E's coordinates), one more is refused by E's bloom pre-check while the fresh peering's filters propagate, then E rediscovers A and traffic resumes.","topology":"line5.json","duration":100,"events":[{"at":30,"type":"node_crash","node":"C"},{"at":45,"type":"node_join","node":"C"}],"traffic":[{"id":"EtoA","at":20,"from":"E","to":"A","count":61,"interval":1}],"expect":[{"packet":"EtoA.0","fate":"delivered","path":["E","D","C","B","A"]},{"packet":"EtoA.10","fate":"lost","path":["E","D"]},{"packet":"EtoA.25","fate":"dropped","path":["E","D","C"],"reasonIncludes":"no-progress at C"},{"packet":"EtoA.26","fate":"unreachable","path":["E"]},{"packet":"EtoA.27","fate":"delivered","path":["E","D","C","B","A"]},{"packet":"EtoA.60","fate":"delivered","path":["E","D","C","B","A"]},{"tree":{"C":{"root":"A","parent":"B","depth":2},"E":{"root":"A","depth":4}}}]}},{"name":"10-reconvergence-stress","raw":{"name":"10-reconvergence-stress","description":"A 19-node random mesh (generator seed 67) with 7 overlapping link failures, departures and crashes. At 30 s packet f0.28 reaches N9 because N14's view of N9 is stale; N9's own distance to the destination is not below N14's, so the progress fence drops it and returns PathBroken. Run with --set progressFence=false and the same packet bounces N14>N9>N14 before it is delivered: the spec's per-hop rule alone does not stop a revisit when hops disagree about coordinates.","topology":{"nodes":[{"id":"N0","pos":[90,50]},{"id":"N1","pos":[87.83268966802538,62.98797876818734]},{"id":"N2","pos":[81.56562037585574,74.56850850758671]},{"id":"N3","pos":[71.87792632489708,83.48665913050114]},{"id":"N4","pos":[59.81941948563197,88.77601063757322]},{"id":"N5","pos":[46.69682618110671,89.86337972026679]},{"id":"N6","pos":[33.93218301388122,86.63093306620229]},{"id":"N7","pos":[22.908737134970366,79.42895642692527]},{"id":"N8","pos":[14.821049951740441,69.03789572148295]},{"id":"N9","pos":[10.545547863891109,56.583783611229364]},{"id":"N10","pos":[10.545547863891102,43.41621638877065]},{"id":"N11","pos":[14.821049951740427,30.962104278517074]},{"id":"N12","pos":[22.908737134970355,20.571043573074736]},{"id":"N13","pos":[33.93218301388124,13.369066933797697]},{"id":"N14","pos":[46.69682618110669,10.136620279733208]},{"id":"N15","pos":[59.819419485631954,11.223989362426778]},{"id":"N16","pos":[71.87792632489706,16.513340869498847]},{"id":"N17","pos":[81.56562037585576,25.431491492413304]},{"id":"N18","pos":[87.83268966802538,37.01202123181265]}],"links":[{"a":"N1","b":"N0","latency":19},{"a":"N2","b":"N0","latency":31},{"a":"N3","b":"N1","latency":16},{"a":"N4","b":"N2","latency":6},{"a":"N5","b":"N3","latency":14},{"a":"N6","b":"N4","latency":13},{"a":"N7","b":"N1","latency":15},{"a":"N8","b":"N5","latency":3},{"a":"N9","b":"N2","latency":22},{"a":"N10","b":"N6","latency":16},{"a":"N11","b":"N0","latency":22},{"a":"N12","b":"N4","latency":4},{"a":"N13","b":"N11","latency":35},{"a":"N14","b":"N11","latency":1},{"a":"N15","b":"N4","latency":22},{"a":"N16","b":"N12","latency":33},{"a":"N17","b":"N3","latency":10},{"a":"N18","b":"N6","latency":37},{"a":"N18","b":"N15","latency":34},{"a":"N1","b":"N18","latency":34},{"a":"N13","b":"N17","latency":5},{"a":"N0","b":"N3","latency":20},{"a":"N9","b":"N14","latency":32},{"a":"N3","b":"N12","latency":39},{"a":"N13","b":"N7","latency":40},{"a":"N7","b":"N14","latency":6}]},"duration":240,"config":{},"events":[{"at":30,"type":"node_leave","node":"N2"},{"at":78,"type":"node_join","node":"N2"},{"at":92,"type":"node_leave","node":"N2"},{"at":174,"type":"node_join","node":"N2"},{"at":29,"type":"node_leave","node":"N11"},{"at":56,"type":"node_join","node":"N11"},{"at":88,"type":"link_down","a":"N13","b":"N7"},{"at":167,"type":"link_up","a":"N13","b":"N7"},{"at":21,"type":"link_down","a":"N14","b":"N11"},{"at":52,"type":"link_up","a":"N14","b":"N11"},{"at":24,"type":"link_down","a":"N13","b":"N7"},{"at":93,"type":"link_up","a":"N13","b":"N7"},{"at":97,"type":"link_down","a":"N11","b":"N0"},{"at":107,"type":"link_up","a":"N11","b":"N0"}],"traffic":[{"id":"f0","at":16,"from":"N14","to":"N15","count":157,"interval":0.5},{"id":"f1","at":18,"from":"N10","to":"N17","count":45,"interval":0.5},{"id":"f2","at":32,"from":"N16","to":"N10","count":50,"interval":1.5}],"expect":[{"packet":"f0.28","fate":"dropped","path":["N14","N9"],"reasonIncludes":"no-progress at N9"}]}},{"name":"11-signal-blackhole","raw":{"name":"11-signal-blackhole","description":"No failure at all. N8 streams to N11. At 60 s the periodic re-evaluation moves several nodes to cheaper parents (N1, N8, then N6, an ancestor of N11), so the coordinates N8 verified for N11 go stale. N12, the old meeting point, answers with PathBroken, but routes it toward N8's new position (find_next_hop(src)) through N10 or N14, which never carried this flow and hold no coordinates for N8, so every signal dies there. N8 never learns, keeps its verified coordinates, and the flow stays blackholed until they expire (300 s). This is the spec's 'Error Routing Limitation' turning permanent under steady traffic.","topology":"random16-1026.json","duration":120,"traffic":[{"id":"f","at":30,"from":"N8","to":"N11","count":850,"interval":0.1}],"expect":[{"packet":"f.0","fate":"delivered","path":["N8","N0","N4","N12","N6","N11"]},{"packet":"f.310","fate":"dropped","path":["N8","N0","N4","N12"],"reasonIncludes":"path-broken at N12"},{"packet":"f.310!PB@N12","fate":"dropped","path":["N12","N14"],"reasonIncludes":"coords-required at N14"},{"packet":"f.311!PB@N12","fate":"dropped","path":["N12","N10"],"reasonIncludes":"coords-required at N10"},{"packet":"f.849","fate":"dropped","reasonIncludes":"path-broken at N12"},{"tree":{"N6":{"parent":"N10"},"N8":{"parent":"N2"}}}]}}],"topologies":{"cost-diamond.json":{"name":"cost-diamond","description":"R is root. R-Y is a slow link (100 ms one way, cost 3.0); every other link is 5 ms (cost 1.1).","nodes":[{"id":"R","addr":"01","pos":[50,10]},{"id":"X","addr":"02","pos":[20,45]},{"id":"Y","addr":"03","pos":[80,45]},{"id":"Z","addr":"04","pos":[80,85]}],"links":["R-X",{"a":"R","b":"Y","latency":100},"X-Y","Y-Z"]},"grid3x3.json":{"name":"grid3x3","description":"3x3 grid; the tree uses 8 of the 12 links, the other 4 are mesh shortcuts. Addresses are hashed from names.","nodes":[{"id":"n00","pos":[15,15]},{"id":"n01","pos":[50,15]},{"id":"n02","pos":[85,15]},{"id":"n10","pos":[15,50]},{"id":"n11","pos":[50,50]},{"id":"n12","pos":[85,50]},{"id":"n20","pos":[15,85]},{"id":"n21","pos":[50,85]},{"id":"n22","pos":[85,85]}],"links":["n00-n01","n01-n02","n10-n11","n11-n12","n20-n21","n21-n22","n00-n10","n10-n20","n01-n11","n11-n21","n02-n12","n12-n22"]},"line5.json":{"name":"line5","description":"Five nodes in a chain. A has the smallest node_addr, so it is the root.","nodes":[{"id":"A","addr":"01","pos":[10,50]},{"id":"B","addr":"02","pos":[30,50]},{"id":"C","addr":"03","pos":[50,50]},{"id":"D","addr":"04","pos":[70,50]},{"id":"E","addr":"05","pos":[90,50]},{"id":"G","addr":"07","pos":[90,80],"startDown":true}],"links":["A-B","B-C","C-D","D-E","E-G"]},"random16-1026.json":{"name":"random16-1026","description":"16-node random mesh from randomScenario(1026, {nodes:16, extraLinks:10}); link latencies 1-40 ms.","nodes":[{"id":"N0","pos":[90,50]},{"id":"N1","pos":[87,65.3]},{"id":"N2","pos":[78.3,78.3]},{"id":"N3","pos":[65.3,87]},{"id":"N4","pos":[50,90]},{"id":"N5","pos":[34.7,87]},{"id":"N6","pos":[21.7,78.3]},{"id":"N7","pos":[13,65.3]},{"id":"N8","pos":[10,50]},{"id":"N9","pos":[13,34.7]},{"id":"N10","pos":[21.7,21.7]},{"id":"N11","pos":[34.7,13]},{"id":"N12","pos":[50,10]},{"id":"N13","pos":[65.3,13]},{"id":"N14","pos":[78.3,21.7]},{"id":"N15","pos":[87,34.7]}],"links":[{"a":"N1","b":"N0","latency":25},{"a":"N2","b":"N1","latency":29},{"a":"N3","b":"N0","latency":5},{"a":"N4","b":"N0","latency":3},{"a":"N5","b":"N0","latency":6},{"a":"N6","b":"N2","latency":20},{"a":"N7","b":"N1","latency":31},{"a":"N8","b":"N2","latency":16},{"a":"N9","b":"N2","latency":25},{"a":"N10","b":"N2","latency":21},{"a":"N11","b":"N6","latency":10},{"a":"N12","b":"N10","latency":11},{"a":"N13","b":"N5","latency":15},{"a":"N14","b":"N2","latency":8},{"a":"N15","b":"N2","latency":13},{"a":"N13","b":"N0","latency":31},{"a":"N14","b":"N3","latency":32},{"a":"N0","b":"N8","latency":13},{"a":"N4","b":"N12","latency":28},{"a":"N6","b":"N10","latency":25},{"a":"N13","b":"N7","latency":29},{"a":"N8","b":"N4","latency":29},{"a":"N14","b":"N12","latency":15},{"a":"N6","b":"N12","latency":22},{"a":"N5","b":"N1","latency":28}]},"ring6.json":{"name":"ring6","description":"Six nodes in a ring. Root A; D sits opposite A with two equal-depth paths.","nodes":[{"id":"A","addr":"01","pos":[50,10]},{"id":"B","addr":"02","pos":[85,30]},{"id":"C","addr":"03","pos":[85,70]},{"id":"D","addr":"04","pos":[50,90]},{"id":"E","addr":"05","pos":[15,70]},{"id":"F","addr":"06","pos":[15,30]}],"links":["A-B","B-C","C-D","D-E","E-F","F-A"]},"two-sites.json":{"name":"two-sites","description":"Two triangles joined by one bridge link C-D. Cutting the bridge partitions the mesh.","nodes":[{"id":"A","addr":"01","pos":[10,50]},{"id":"B","addr":"02","pos":[25,20]},{"id":"C","addr":"03","pos":[40,50]},{"id":"D","addr":"04","pos":[60,50]},{"id":"E","addr":"05","pos":[75,20]},{"id":"F","addr":"06","pos":[90,50]}],"links":["A-B","B-C","A-C","C-D","D-E","E-F","D-F"]}}};
+// Visualizer: runs the engine in the page, then replays its trace.
+// Uses only what the engine bundle defines: Sim, normalizeScenario,
+// randomScenario, traceLine, linkKey. DATA holds scenarios and topologies.
+
+const $ = (id) => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const TRAIL_MS = 1500; // how long a packet's path stays drawn after it was sent
+const ROOT_COLORS = ['#e8b04a', '#59a7e6', '#4cc38a', '#e07a5f', '#b483e8', '#5fd3d3', '#d3d35f'];
+
+let S = null; // current run
+let t = 0;
+let playing = false;
+let selected = null;
+let lastFrame = 0;
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function scenarioRaw(name) {
+  if (name === '__random') {
+    return randomScenario(Number($('seed').value) || 1, { duration: 300, eventsEnd: 180, permanent: 0.2 });
+  }
+  return DATA.scenarios.find((s) => s.name === name).raw;
+}
+
+function load(name, keepTime) {
+  const raw = scenarioRaw(name);
+  const sc = normalizeScenario(raw, (n) => DATA.topologies[n]);
+  const overrides = { progressFence: $('fence').checked, suspectMs: $('suspect').checked ? 3000 : 0 };
+  const sim = new Sim(sc, overrides).run();
+  const results = sim.results();
+  const pos = new Map(sc.nodes.map((n, i) => [n.id, n.pos ?? [50 + 40 * Math.cos((2 * Math.PI * i) / sc.nodes.length), 50 + 40 * Math.sin((2 * Math.PI * i) / sc.nodes.length)]]));
+  const hops = new Map();
+  for (const ev of sim.trace) {
+    if (ev.kind !== 'hop') continue;
+    if (!hops.has(ev.pid)) hops.set(ev.pid, []);
+    hops.get(ev.pid).push(ev);
+  }
+  const packets = new Map(results.packets.map((p) => [p.id, p]));
+  const lookups = [...hops.keys()].filter((pid) => pid.startsWith('L'));
+  const lookupStart = new Map(lookups.map((pid) => [pid, hops.get(pid)[0].t]));
+  // Root colours in node_addr order of roots ever seen.
+  const roots = [...new Set(sim.trace.filter((e) => e.kind === 'tree').map((e) => e.root))].sort((a, b) => (sim.addr(a) < sim.addr(b) ? -1 : 1));
+  const rootColor = new Map(roots.map((r, i) => [r, ROOT_COLORS[i % ROOT_COLORS.length]]));
+  S = { name, sc, sim, results, pos, hops, packets, lookups, lookupStart, rootColor, state: null, stateIdx: 0 };
+  if (!keepTime) t = 0;
+  t = Math.min(t, sc.durationMs);
+  $('time').max = sc.durationMs;
+  $('desc').textContent = sc.description || '';
+  const s = results.summary;
+  $('summary').textContent = `${s.data} packets · ${s.delivered} delivered · ${s.dropped} dropped · ${s.lost} lost · ${s.unreachable} unreachable · loops ${s.loops}`;
+  $('marks').innerHTML = '';
+  for (const ev of sc.events) {
+    const m = document.createElement('i');
+    m.style.left = `${(100 * ev.at) / sc.durationMs}%`;
+    if (ev.type.endsWith('_up') || ev.type === 'node_join') m.className = 'up';
+    m.title = `${(ev.at / 1000).toFixed(1)} s ${ev.type} ${ev.node ?? `${ev.a}-${ev.b}`}`;
+    $('marks').appendChild(m);
+  }
+  const box = $('packets');
+  box.innerHTML = '';
+  for (const p of results.packets) {
+    if (p.kind !== 'data') continue;
+    const sp = document.createElement('span');
+    sp.textContent = p.id;
+    sp.className = p.fate;
+    sp.title = `${p.from}→${p.to} ${p.fate}: ${p.path.join('>')} — ${p.reason}`;
+    sp.onclick = () => select(p.id === selected ? null : p.id, true);
+    sp.dataset.pid = p.id;
+    box.appendChild(sp);
+  }
+  if (selected && !packets.has(selected)) selected = null;
+  resetState();
+  draw();
+}
+
+function resetState() {
+  S.state = { alive: new Map(), up: new Map(), parent: new Map(), root: new Map() };
+  S.stateIdx = 0;
+}
+
+function advanceState(until) {
+  const tr = S.sim.trace;
+  if (tr[S.stateIdx - 1] && tr[S.stateIdx - 1].t > until) resetState();
+  const st = S.state;
+  while (S.stateIdx < tr.length && tr[S.stateIdx].t <= until) {
+    const ev = tr[S.stateIdx++];
+    if (ev.kind === 'node') st.alive.set(ev.id, ev.up);
+    else if (ev.kind === 'link') st.up.set(linkKey(ev.a, ev.b), ev.up);
+    else if (ev.kind === 'tree') {
+      st.parent.set(ev.node, ev.parent);
+      st.root.set(ev.node, ev.root);
+    }
+  }
+}
+
+function fateColor(fate) {
+  if (fate === 'delivered') return 'var(--ok)';
+  if (fate === 'unreachable') return 'var(--unr)';
+  if (fate === 'dropped' || fate === 'lost') return 'var(--bad)';
+  return 'var(--ink)';
+}
+
+function drawTrail(g, hopList, color, width, dash, upTo) {
+  for (const h of hopList) {
+    if (h.t > upTo) break;
+    const a = S.pos.get(h.node);
+    if (h.action === 'forward') {
+      for (const nx of String(h.next).split(',')) {
+        const b = S.pos.get(nx);
+        el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-dasharray': dash ?? '', opacity: 0.9 }, g);
+      }
+    } else if (h.action === 'drop' || h.action === 'lost') {
+      const p = h.action === 'lost' && h.from ? midpoint(S.pos.get(h.from), a) : a;
+      el('path', { d: `M${p[0] - 1.6} ${p[1] - 1.6} L${p[0] + 1.6} ${p[1] + 1.6} M${p[0] + 1.6} ${p[1] - 1.6} L${p[0] - 1.6} ${p[1] + 1.6}`, stroke: 'var(--bad)', 'stroke-width': 0.8 }, g);
+    }
+  }
+}
+const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+function draw() {
+  advanceState(t);
+  const st = S.state;
+  const svg = $('svg');
+  svg.innerHTML = '';
+  const gl = el('g', {}, svg);
+  const gt = el('g', {}, svg);
+  const gn = el('g', {}, svg);
+  for (const l of S.sc.links) {
+    const a = S.pos.get(l.a);
+    const b = S.pos.get(l.b);
+    const up = st.up.get(linkKey(l.a, l.b)) !== false && st.alive.get(l.a) !== false && st.alive.get(l.b) !== false;
+    const isTree = up && (st.parent.get(l.a) === l.b || st.parent.get(l.b) === l.a);
+    const attrs = { x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
+    if (!up) Object.assign(attrs, { stroke: 'var(--down)', 'stroke-width': 0.6, 'stroke-dasharray': '1.5 1.2' });
+    else if (isTree) Object.assign(attrs, { stroke: S.rootColor.get(st.root.get(l.a)) ?? 'var(--tree)', 'stroke-width': 1.6 });
+    else Object.assign(attrs, { stroke: 'var(--mesh)', 'stroke-width': 0.6 });
+    el('line', attrs, gl);
+    const lat = S.sim.link(l.a, l.b).latency;
+    if (lat !== S.sim.cfg.defaultLatencyMs) {
+      const m = midpoint(a, b);
+      el('text', { x: m[0], y: m[1] - 1.8, class: 'small' }, gl).textContent = `${lat} ms`;
+    }
+  }
+  // Recent packet trails.
+  for (const [pid, p] of S.packets) {
+    if (pid === selected) continue;
+    if (p.sentAt > t || p.sentAt < t - TRAIL_MS) continue;
+    const h = S.hops.get(pid) ?? [];
+    const done = p.fate && h.length && h[h.length - 1].t <= t;
+    drawTrail(gt, h, done ? fateColor(p.fate) : 'var(--ink)', p.kind === 'signal' ? 0.5 : 0.9, p.kind === 'signal' ? '0.8 0.8' : null, t);
+  }
+  for (const pid of S.lookups) {
+    const st0 = S.lookupStart.get(pid);
+    if (st0 > t || st0 < t - TRAIL_MS) continue;
+    drawTrail(gt, S.hops.get(pid), 'var(--look)', 0.5, '0.4 0.9', t);
+  }
+  if (selected) drawTrail(gt, S.hops.get(selected) ?? [], fateColor(S.packets.get(selected).fate), 1.6, null, t);
+  // Nodes.
+  for (const n of S.sc.nodes) {
+    const [x, y] = S.pos.get(n.id);
+    const alive = st.alive.get(n.id) === true;
+    const root = st.root.get(n.id);
+    const isRoot = alive && root === n.id;
+    const color = alive ? S.rootColor.get(root) ?? 'var(--tree)' : '#444';
+    if (isRoot) el('circle', { cx: x, cy: y, r: 5.6, fill: 'none', stroke: color, 'stroke-width': 0.7 }, gn);
+    el('circle', { cx: x, cy: y, r: 4.2, fill: alive ? 'var(--panel)' : '#222', stroke: color, 'stroke-width': 0.9 }, gn);
+    el('text', { x, y }, gn).textContent = n.id;
+    if (alive) el('text', { x, y: y + 6.6, class: 'small' }, gn).textContent = `${n.addr.slice(0, 4)}… d${depthOf(n.id)}`;
+  }
+  $('time').value = t;
+  $('clock').textContent = `${(t / 1000).toFixed(3)} s`;
+  drawLog();
+}
+
+function depthOf(id) {
+  let d = 0;
+  let cur = id;
+  const seen = new Set();
+  while (S.state.parent.get(cur) && !seen.has(cur)) {
+    seen.add(cur);
+    cur = S.state.parent.get(cur);
+    d++;
+  }
+  return d;
+}
+
+function logItem(ev, dim) {
+  const li = document.createElement('li');
+  let cls = '';
+  if (ev.kind === 'hop') cls = ev.action === 'forward' || ev.action === 'deliver' ? 'fwd' : ev.action === 'drop' || ev.action === 'lost' ? 'drop' : '';
+  else if (ev.kind === 'tree') cls = 'tree';
+  else if (ev.kind === 'link' || ev.kind === 'node' || ev.kind === 'peer') cls = 'link';
+  else if (ev.kind === 'lookup') cls = 'disc';
+  const line = traceLine(ev);
+  li.innerHTML = `<span class="t">${line.slice(0, 9)}</span> <span class="${cls}"></span>`;
+  li.lastChild.textContent = line.slice(10).replace(/\s+/g, ' ');
+  if (dim) li.style.opacity = 0.35;
+  return li;
+}
+
+function drawLog() {
+  const log = $('log');
+  log.innerHTML = '';
+  if (selected) {
+    const p = S.packets.get(selected);
+    $('logtitle').textContent = `Packet ${selected}: ${p.from}→${p.to}, ${p.fate}`;
+    const evs = [...(S.hops.get(selected) ?? [])];
+    for (const [pid, q] of S.packets) if (q.kind === 'signal' && q.about === selected) evs.push(...(S.hops.get(pid) ?? []));
+    evs.sort((a, b) => a.t - b.t);
+    for (const ev of evs) log.appendChild(logItem(ev, ev.t > t));
+    return;
+  }
+  $('logtitle').textContent = 'Decisions up to now';
+  const tr = S.sim.trace;
+  const out = [];
+  for (let i = S.stateIdx - 1; i >= 0 && out.length < 60; i--) out.push(tr[i]);
+  for (const ev of out) log.appendChild(logItem(ev, false));
+}
+
+function select(pid, jump) {
+  selected = pid;
+  for (const sp of $('packets').children) sp.classList.toggle('sel', sp.dataset.pid === pid);
+  if (pid && jump) {
+    const h = S.hops.get(pid);
+    t = h && h.length ? h[h.length - 1].t + 1 : S.packets.get(pid).sentAt;
+  }
+  draw();
+}
+
+function frame(ts) {
+  if (playing) {
+    const dt = lastFrame ? ts - lastFrame : 0;
+    t = Math.min(S.sc.durationMs, t + dt * Number($('speed').value));
+    if (t >= S.sc.durationMs) playing = false;
+    $('play').textContent = playing ? '⏸' : '▶';
+    draw();
+  }
+  lastFrame = ts;
+  requestAnimationFrame(frame);
+}
+
+function eventTimes() {
+  return [...new Set([0, ...S.sc.events.map((e) => e.at), ...S.sc.traffic.map((f) => f.at)])].sort((a, b) => a - b);
+}
+
+function init() {
+  const sel = $('scenario');
+  for (const s of DATA.scenarios) {
+    const o = document.createElement('option');
+    o.value = s.name;
+    o.textContent = s.name;
+    sel.appendChild(o);
+  }
+  const o = document.createElement('option');
+  o.value = '__random';
+  o.textContent = 'random mesh (seed)';
+  sel.appendChild(o);
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get('s')) sel.value = hash.get('s');
+  if (hash.get('seed')) $('seed').value = hash.get('seed');
+  if (hash.get('fence') === '0') $('fence').checked = false;
+  if (hash.get('suspect') === '1') $('suspect').checked = true;
+  $('seed').closest('label').hidden = sel.value !== '__random';
+  sel.onchange = () => {
+    $('seed').closest('label').hidden = sel.value !== '__random';
+    selected = null;
+    load(sel.value);
+  };
+  $('seed').onchange = () => load(sel.value);
+  $('fence').onchange = () => load(sel.value, true);
+  $('suspect').onchange = () => load(sel.value, true);
+  $('time').oninput = () => {
+    t = Number($('time').value);
+    draw();
+  };
+  $('play').onclick = () => {
+    if (t >= S.sc.durationMs) t = 0;
+    playing = !playing;
+    $('play').textContent = playing ? '⏸' : '▶';
+  };
+  $('next').onclick = () => {
+    const nx = eventTimes().find((x) => x > t + 1);
+    if (nx !== undefined) { t = nx + 1; draw(); }
+  };
+  $('prev').onclick = () => {
+    const pv = eventTimes().filter((x) => x + 1 < t).pop();
+    t = pv !== undefined ? pv + 1 : 0;
+    draw();
+  };
+  load(sel.value);
+  if (hash.get('t')) t = Number(hash.get('t')) * 1000;
+  if (hash.get('p')) select(hash.get('p'), false);
+  else draw();
+  requestAnimationFrame(frame);
+}
+
+init();
+
+</script>
+</body>
+</html>
