@@ -43,15 +43,47 @@ footer { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border
 .lg.ok { border-color: var(--ok); } .lg.bad { border-color: var(--bad); } .lg.unr { border-color: var(--unr); } .lg.look { border-color: var(--look); border-top-style: dotted; }
 svg text { font: 3px ui-sans-serif, -apple-system, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 svg text.small { font-size: 2.1px; fill: var(--muted); }
+#controls { display: contents; }
+
+/* Phone layout: graph first, then playback and scenario controls, then the
+   decision log. Desktop above this width is unchanged. */
+@media (max-width: 700px) {
+  body { height: auto; min-height: 100vh; overflow-x: hidden; }
+  header, main { display: contents; }
+  h1 { order: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #stage { order: 1; width: 100%; flex: none; }
+  #svg { height: auto; aspect-ratio: 1 / 1; }
+  #legend { position: static; padding: 6px 12px; gap: 6px 12px; border-bottom: 1px solid var(--line); }
+  footer { order: 3; flex-wrap: wrap; padding: 8px 12px; position: sticky; bottom: 0; background: var(--bg); z-index: 1; }
+  footer button, footer select { min-height: 44px; min-width: 48px; font-size: 16px; }
+  #clock { margin-left: auto; }
+  #track { order: 9; flex: 1 0 100%; }
+  #time { height: 32px; }
+  #controls { order: 4; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+  #controls label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  #controls label[hidden] { display: none; }
+  #controls select { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
+  #controls input[type=number] { min-height: 44px; font-size: 16px; }
+  #controls input[type=checkbox] { width: 22px; height: 22px; }
+  #summary { order: 5; margin: 0; padding: 0 12px 8px; }
+  #desc { order: 6; max-height: none; padding: 8px 12px; border-top: 1px solid var(--line); }
+  aside { order: 7; width: 100%; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  #log { max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  #log li { overflow-wrap: anywhere; }
+  #packets { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+  #packets span { padding: 6px 8px; }
+}
 </style>
 </head>
 <body>
 <header>
   <h1>FIPS mesh simulator</h1>
+  <div id="controls">
   <label>Scenario <select id="scenario"></select></label>
   <label class="seed" hidden>seed <input id="seed" type="number" value="67" min="1" style="width:5em"></label>
   <label title="Receiver-side strict-progress check (simulator rule)"><input type="checkbox" id="fence" checked> progress fence</label>
   <label title="Proposed rule: stop forwarding to a peer that has not answered data for 3 s"><input type="checkbox" id="suspect"> suspect rule</label>
+  </div>
   <span id="summary"></span>
 </header>
 <p id="desc"></p>
