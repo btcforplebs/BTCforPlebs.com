@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'sha256-Dvb4hotzJA1o1fIsPcI/lINfGqPcRWcjyNGSVUsFioE='">
 <title>A file that survives a broken network (FIPS)</title>
 <style>
 body { font: 17px/1.5 system-ui, sans-serif; color: #111; background: #fff; max-width: 46rem; margin: 0 auto; padding: 1rem; }
@@ -39,12 +39,126 @@ details .key span { display: inline-block; padding: 0 .4rem; border: 1px solid #
 .wrap { overflow-x: auto; } table.log { border-collapse: collapse; width: 100%; } table.log td { border-top: 1px solid #ddd; padding: .15rem .4rem; vertical-align: top; }
 table.log td:first-child { text-align: right; white-space: nowrap; } table.log td:nth-child(2) { white-space: nowrap; }
 tr.ev-stall td, tr.ev-reject td, tr.ev-fault td { background: #fee; font-weight: bold; } tr.ev-done td { background: #efe; font-weight: bold; }
+body { max-width: 74rem; }
+body > :not(.rp) { max-width: 46rem; margin-left: auto; margin-right: auto; }
+/* Replay: the fips-mesh-sim look (dark panel, node circles, link styles). */
+.rp { --bg: #0f1418; --panel: #161d23; --ink: #d9e2e8; --muted: #8a98a3; --line: #2a343c; --mesh: #3c4a55; --bad: #e0524c; --ok: #4cc38a; --pick: #f5e663;
+  --n1: #7fb2ff; --n2: #ffc266; --n3: #7fd68a;
+  background: var(--bg); color: var(--ink); border-radius: 8px; padding: 12px; margin: 1rem 0 1.5rem; font-size: 15px; line-height: 1.4;
+  display: grid; gap: 10px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas: "status status" "stage log" "bar bar" "ctl ctl" "audio audio"; }
+.rp-status { grid-area: status; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; min-height: 2.6em; }
+.rp-status b { font-size: 1.1rem; }
+.rp-status .cnt { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-stage { grid-area: stage; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.rp-stage svg { width: 100%; height: auto; display: block; }
+.rp svg text { font: 2.9px ui-sans-serif, -apple-system, sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.rp svg text.s { font-size: 2.2px; fill: var(--muted); }
+.rp svg text.bad { fill: var(--bad); font-weight: bold; }
+.rp svg text { paint-order: stroke; stroke: #161d23; stroke-width: .9px; stroke-linejoin: round; }
+.rp svg text.e { text-anchor: end; } .rp svg text.b { text-anchor: start; }
+.rp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 8px 6px; color: var(--muted); font-size: 12px; }
+.rp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.rp-side { grid-area: log; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.rp-side h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.rp-side h3 small { text-transform: none; letter-spacing: 0; font-weight: normal; }
+.rp-logwrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.rp-log { flex: 1; position: relative; list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; height: 22rem;
+  font: 11.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.rp-log li { display: grid; grid-template-columns: 3.6em 4.6em minmax(0, 1fr); column-gap: 6px; padding: 3px 6px 3px 5px; border-left: 3px solid var(--line); border-bottom: 1px solid #1c2429; }
+.rp-log li[hidden] { display: none; }
+.rp-log .t { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.rp-log .e { font-weight: 600; }
+.rp-log .m { overflow-wrap: anywhere; }
+.rp-log .ev-ok { border-left-color: var(--ok); } .rp-log .ev-ok .e { color: var(--ok); }
+.rp-log .ev-stall, .rp-log .ev-reject, .rp-log .ev-fault { border-left-color: var(--bad); } .rp-log .ev-stall .e, .rp-log .ev-reject .e, .rp-log .ev-fault .e { color: var(--bad); }
+.rp-log .ev-done { border-left-color: var(--ok); background: #14261d; }
+.rp-log li.cur { background: #2d2a17; box-shadow: inset 0 0 0 1px var(--pick); }
+.rp-pill { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); border: 0; border-radius: 999px; padding: 4px 12px; background: #59a7e6; color: #08131c; font-weight: 600; cursor: pointer; }
+.rp-pill[hidden] { display: none; }
+.rp-barwrap { grid-area: bar; }
+.rp-bar { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 2px; }
+.rp-bar i { display: block; height: 1.9rem; background: #232d35; border-radius: 2px; position: relative; overflow: hidden; }
+.rp-bar i b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; }
+.rp-bar i.d1 b, .rp-bar i.a1 b { background: var(--n1); } .rp-bar i.d2 b, .rp-bar i.a2 b { background: var(--n2); } .rp-bar i.d3 b, .rp-bar i.a3 b { background: var(--n3); }
+.rp-bar i[class*=" a"] b, .rp-bar i[class^="a"] b { opacity: .55; }
+.rp-bar i.wait { background: repeating-linear-gradient(135deg, #3a2020 0 4px, #232d35 4px 8px); }
+.rp-bar i.bad { background: var(--bad); animation: rpflash .35s steps(2) infinite; }
+.rp-bar i.bad b { width: 0 !important; }
+.rp-bar i.redo::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px #fff; border-radius: 2px; }
+@keyframes rpflash { 50% { background: #5a1f1d; } }
+.rp-barcap { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; gap: 8px; flex-wrap: wrap; }
+.rp-ctl { grid-area: ctl; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rp button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font: inherit; cursor: pointer; min-height: 36px; }
+.rp button.play { background: #59a7e6; color: #08131c; border-color: #59a7e6; font-weight: 600; min-width: 6.5rem; }
+.rp .speed button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.rp .speed { display: inline-flex; gap: 2px; }
+.rp-track { position: relative; flex: 1 1 12rem; min-width: 8rem; }
+.rp-track input { width: 100%; margin: 0; }
+.rp-marks { position: absolute; left: 0; right: 0; top: -5px; height: 6px; pointer-events: none; }
+.rp-marks i { position: absolute; width: 2px; height: 8px; background: var(--bad); }
+.rp-marks i.done { background: var(--ok); }
+.rp-clock { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 7.5em; text-align: right; }
+.rp-audio { grid-area: audio; border-top: 1px solid var(--line); padding-top: 10px; }
+.rp-audio .lock { color: var(--muted); margin: 0; }
+.rp-audio .ok { color: var(--ok); font-size: 1.15rem; font-weight: bold; margin: 0 0 6px; }
+.rp-audio .ok code { color: var(--muted); font-size: .8rem; font-weight: normal; }
+.rp-audio a { color: #9cc7ff; }
+.rp-audio p { margin: 0 0 6px; }
+@media (max-width: 760px) {
+  .rp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "status" "stage" "bar" "ctl" "audio" "log"; padding: 8px; border-radius: 0; margin-left: -1rem; margin-right: -1rem; }
+  .rp-status .cnt { margin-left: 0; }
+  .rp-log { height: 40vh; font-size: 12px; }
+  .rp-bar i { height: 1.6rem; }
+  .rp button { min-height: 44px; min-width: 44px; font-size: 16px; }
+  .rp-track { flex-basis: 100%; order: 9; }
+  .rp-track input { height: 32px; }
+  .rp-clock { margin-left: auto; }
+}
+.rp-auto { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+.rp-auto input { width: 18px; height: 18px; }
+.rp-slow { color: var(--pick); }
+@media (max-width: 760px) { .rp .speed { flex-wrap: wrap; } .rp .speed button { min-width: 48px; padding: 5px 6px; } .rp-auto { min-height: 44px; } }
+
 </style>
 </head>
 <body>
 <h1>A file that survives a broken network</h1>
 <p class="lead">We downloaded a song from 3 computers on the FIPS mesh, unplugged one partway through, and the file still arrived perfect.</p>
 
+<section class="rp" id="rp" aria-label="Replay of the real download">
+<div class="rp-status" aria-live="polite"><b id="rp-say">Loading the run log…</b><span class="cnt" id="rp-cnt"></span></div>
+<div class="rp-stage">
+<svg id="rp-svg" viewBox="0 0 100 66" role="img" aria-label="Mesh: node 1, node 2 and node 3 reach our computer through a relay node"></svg>
+<div class="rp-legend"><span><i style="background:var(--n1)"></i>node 1</span><span><i style="background:var(--n2)"></i>node 2</span><span><i style="background:var(--n3)"></i>node 3</span><span><i style="background:var(--bad)"></i>stopped / bad piece</span><span>moving squares = a piece being sent</span></div>
+</div>
+<div class="rp-side">
+<h3>Log <small>(the real log from the run, line by line)</small></h3>
+<div class="rp-logwrap"><ol class="rp-log" id="rp-log"></ol><button type="button" class="rp-pill" id="rp-pill" hidden>↓ follow the log</button></div>
+</div>
+<div class="rp-barwrap">
+<div class="rp-bar" id="rp-bar" aria-label="The 31 pieces of the song"></div>
+<div class="rp-barcap"><span>The song in 31 pieces, numbered 0–30 as in the log. A piece fills in once its fingerprint checks out.</span><span>White outline = first try failed, fetched again</span></div>
+</div>
+<div class="rp-ctl">
+<button type="button" class="play" id="rp-play">▶ Play</button>
+<button type="button" id="rp-step" title="Jump to the next log line and pause">⏭ Next line</button>
+<span class="speed" role="group" aria-label="Speed"><button type="button" data-x="0.1" aria-pressed="false">0.1×</button><button type="button" data-x="0.25" aria-pressed="false">0.25×</button><button type="button" data-x="0.5" aria-pressed="true">0.5×</button><button type="button" data-x="1" aria-pressed="false">1×</button><button type="button" data-x="4" aria-pressed="false">4×</button><button type="button" data-x="16" aria-pressed="false">16×</button></span>
+<label class="rp-auto"><input type="checkbox" id="rp-auto" checked> Slow down at key moments</label>
+<span class="rp-track"><input type="range" id="rp-time" min="0" max="56402" step="1" value="0" aria-label="Time in the run"><span class="rp-marks" id="rp-marks"></span></span>
+<span class="rp-clock" id="rp-clock">0.0 s</span>
+</div>
+<div class="rp-audio">
+<p class="lock" id="rp-lock">🔒 The song unlocks when all 31 pieces are in and the whole file's fingerprint matches the original.</p>
+<div id="rp-open" hidden>
+<p class="ok">✅ File is identical to the original (fingerprint matches) <code id="rp-sha"></code></p>
+<audio controls preload="none" src="audio.wav" style="width:100%"></audio>
+<p class="small"><a href="audio.wav">Download the song</a> (made for this test, free to use)</p>
+</div>
+</div>
+</section>
+
+<noscript>
 <div class="pic" aria-label="Diagram: three nodes send pieces of the file to one computer">
 <div class="nodes">
 <div class="node n1"><strong>Node 1</strong><span>fastest</span><span>sent 8 pieces, then unplugged</span></div>
@@ -66,6 +180,261 @@ tr.ev-stall td, tr.ev-reject td, tr.ev-fault td { background: #fee; font-weight:
 <p class="big">✅ File is identical to the original (fingerprint matches)</p>
 <audio controls preload="none" src="audio.wav"></audio>
 <p class="small"><a href="audio.wav">Download the song</a> (made for this test, free to use)</p>
+</noscript>
+<script>(async function () {
+  // Replays run.jsonl, the log captured from the real 13:08 UTC run.
+  // Every time below comes from that log; nothing is simulated.
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var NAME = { n1: 'Node 1', n2: 'Node 2', n3: 'Node 3' };
+  var COL = { n1: 'var(--n1)', n2: 'var(--n2)', n3: 'var(--n3)' };
+  var POS = { n1: [16, 11], n2: [50, 11], n3: [84, 11], relay: [50, 35], client: [50, 56] };
+  var FLASH = 1800; // how long (run ms) a failure stays flashing
+  var raw;
+  try {
+    var res = await fetch('run.jsonl', { cache: 'no-cache' });
+    raw = (await res.text()).trim().split('\n').map(function (l) { return JSON.parse(l); });
+  } catch (e) { $('rp-say').textContent = 'Could not load the run log.'; return; }
+
+  // The fault line has no client-relative t; derive it from its own timestamp.
+  var start = Date.parse(raw[0].at);
+  var ev = raw.map(function (e, i) { return Object.assign({ T: e.t == null ? Date.parse(e.at) - start : e.t, i: i }, e); });
+  ev.sort(function (a, b) { return a.T - b.T || a.i - b.i; });
+  var done = ev.filter(function (e) { return e.ev === 'done'; })[0];
+  var END = done.T;
+  var fault = ev.filter(function (e) { return e.ev === 'fault'; })[0];
+  var CHUNKS = Number((/(\d+) chunks/.exec(done.msg) || [0, 31])[1]);
+
+  // Transfers: a "choose" opens one, the next ok/stall/reject for that chunk+source closes it.
+  var xfers = [], open = null;
+  ev.forEach(function (e) {
+    if (e.ev === 'choose') { open = { chunk: e.chunk, src: e.source, s: e.T }; xfers.push(open); }
+    else if (open && (e.ev === 'ok' || e.ev === 'stall' || e.ev === 'reject') && e.chunk === open.chunk && e.source === open.src) {
+      open.e = e.T; open.how = e.ev; open = null;
+    } else if (open && (e.ev === 'ok' || e.ev === 'stall' || e.ev === 'reject') && e.chunk === open.chunk) {
+      open.e = e.T; open.how = e.ev; open = null;
+    }
+  });
+  var benches = ev.filter(function (e) { return e.ev === 'stall' || e.ev === 'reject'; }).map(function (e) {
+    var m = /bench (n\d) (\d+)s/.exec(e.msg);
+    return { src: m ? m[1] : e.source, s: e.T, e: e.T + (m ? Number(m[2]) * 1000 : 30000), why: e.ev === 'stall' ? 'went silent' : 'sent a bad piece' };
+  });
+  // Slow-motion windows around the moments that matter (run ms), from the log's own times.
+  var KEY = [];
+  ev.forEach(function (e) {
+    if (e.ev === 'fault') KEY.push({ s: e.T - 300, e: e.T + 600 });
+    if (e.ev === 'stall') KEY.push({ s: e.T - 200, e: e.T + 1000 });
+    if (e.ev === 'reject') KEY.push({ s: e.T - 500, e: e.T + 1000 });
+  });
+  var SLOW = 0.1;
+  var slowNow = function (at) { return $('rp-auto').checked && KEY.some(function (k) { return at >= k.s && at <= k.e; }); };
+  var rateAt = function (at) { return slowNow(at) ? Math.min(speed, SLOW) : speed; };
+  // Where a failed piece went next: the next choose for that chunk.
+  var nextFor = function (e) { return ev.filter(function (x) { return x.ev === 'choose' && x.chunk === e.chunk && x.T >= e.T && x.source !== e.source; })[0]; };
+  var failedFirst = {};
+  ev.forEach(function (e) { if (e.ev === 'stall' || e.ev === 'reject') failedFirst[e.chunk] = true; });
+  var oks = ev.filter(function (e) { return e.ev === 'ok'; });
+  var rate = {};
+  oks.forEach(function (e) { var m = /\((\d+) kbit\/s\)/.exec(e.msg); if (m && !rate[e.source]) rate[e.source] = Number(m[1]); });
+  // Travel time of a drawn square, scaled by each node's measured speed.
+  var slow = Math.min(rate.n1 || 1000, rate.n2 || 1000, rate.n3 || 1000);
+  var travel = function (src) { return 1500 * slow / (rate[src] || slow); };
+
+  // --- static DOM, built once ---
+  var bar = $('rp-bar'), cells = [];
+  for (var c = 0; c < CHUNKS; c++) { var i = document.createElement('i'); i.appendChild(document.createElement('b')); i.title = 'piece ' + c; bar.appendChild(i); cells.push(i); }
+  var log = $('rp-log'), rows = [];
+  ev.forEach(function (e) {
+    var li = document.createElement('li');
+    li.className = 'ev-' + e.ev; li.hidden = true;
+    var a = document.createElement('span'); a.className = 't'; a.textContent = (e.T / 1000).toFixed(2);
+    var b = document.createElement('span'); b.className = 'e'; b.textContent = e.ev;
+    var m = document.createElement('span'); m.className = 'm'; m.textContent = e.msg;
+    li.append(a, b, m); log.appendChild(li); rows.push(li);
+  });
+  ev.forEach(function (e) {
+    if (e.ev !== 'fault' && e.ev !== 'stall' && e.ev !== 'reject' && e.ev !== 'done') return;
+    var k = document.createElement('i'); k.style.left = (100 * e.T / END) + '%';
+    if (e.ev === 'done') { k.className = 'done'; k.style.left = 'calc(100% - 2px)'; }
+    k.title = (e.T / 1000).toFixed(1) + ' s ' + e.ev; $('rp-marks').appendChild(k);
+  });
+  $('rp-time').max = END;
+  $('rp-sha').textContent = done.sha256.slice(0, 12) + '…' + done.sha256.slice(-5);
+
+  // --- state at time t ---
+  var t = 0, playing = false, speed = 0.5, firstPlay = true, touched = false, last = 0, follow = true, shown = 0, cur = -1, auto = false;
+  var down = function (src, at) { return fault && src === fault.source && at >= fault.T; };
+  var benched = function (src, at) { return benches.filter(function (b) { return b.src === src && at >= b.s && at < b.e; })[0]; };
+  var active = function (at) { return xfers.filter(function (x) { return at >= x.s && at < x.e; })[0]; };
+  var recent = function (at) { return ev.filter(function (e) { return (e.ev === 'stall' || e.ev === 'reject') && at >= e.T && at < e.T + FLASH; })[0]; };
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function along(pts, f) { // point at fraction f along a polyline
+    var seg = [], L = 0;
+    for (var j = 1; j < pts.length; j++) { var d = Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]); seg.push(d); L += d; }
+    var want = f * L;
+    for (j = 0; j < seg.length; j++) {
+      if (want <= seg[j]) { var r = want / seg[j]; return [pts[j][0] + r * (pts[j + 1][0] - pts[j][0]), pts[j][1] + r * (pts[j + 1][1] - pts[j][1])]; }
+      want -= seg[j];
+    }
+    return pts[pts.length - 1];
+  }
+
+  function drawMesh(x, flash) {
+    var svg = $('rp-svg'); svg.textContent = '';
+    var gl = el('g', {}, svg), gp = el('g', {}, svg), gn = el('g', {}, svg);
+    ['n1', 'n2', 'n3'].forEach(function (s) {
+      var a = POS[s], b = POS.relay, dead = down(s, t);
+      el('line', dead ? { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'var(--bad)', 'stroke-width': 0.6, 'stroke-dasharray': '1.5 1.2' }
+        : { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'var(--mesh)', 'stroke-width': 0.8 }, gl);
+    });
+    el('line', { x1: POS.relay[0], y1: POS.relay[1], x2: POS.client[0], y2: POS.client[1], stroke: 'var(--mesh)', 'stroke-width': 0.8 }, gl);
+    el('text', { x: POS.relay[0] + 2, y: (POS.relay[1] + POS.client[1]) / 2, class: 's b' }, gl).textContent = 'over the internet';
+    if (x) {
+      var path = [POS[x.src], POS.relay, POS.client], col = COL[x.src];
+      if (down(x.src, t)) {
+        // Asked, but the node is stopped: the request goes out, nothing comes back.
+        el('polyline', { points: path.map(String).join(' '), fill: 'none', stroke: col, 'stroke-width': 0.7, 'stroke-dasharray': '0.8 1.2', opacity: 0.8 }, gp);
+        var waited = (t - Math.max(x.s, fault.T)) / 1000;
+        el('text', { x: POS[x.src][0], y: POS[x.src][1] - 7, class: 'bad' }, gp).textContent = 'no reply ' + Math.min(waited, 4).toFixed(1) + ' s';
+      } else {
+        el('polyline', { points: path.map(String).join(' '), fill: 'none', stroke: col, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.85 }, gp);
+        var tv = travel(x.src), K = 3;
+        for (var k = 0; k < K; k++) {
+          var ph = (t - x.s) / tv - k / K;
+          if (ph < 0) continue;
+          var p = along(path, ph % 1);
+          el('rect', { x: p[0] - 1.3, y: p[1] - 1.3, width: 2.6, height: 2.6, rx: 0.4, fill: col, stroke: '#0f1418', 'stroke-width': 0.3 }, gp);
+        }
+      }
+    }
+    ['n1', 'n2', 'n3'].forEach(function (s) {
+      var p = POS[s], dead = down(s, t), b = benched(s, t), sent = oks.filter(function (e) { return e.source === s && e.T <= t; }).length;
+      var isBad = flash && flash.source === s;
+      el('circle', { cx: p[0], cy: p[1], r: 4.6, fill: dead ? '#2a1414' : 'var(--panel)', stroke: dead || isBad ? 'var(--bad)' : COL[s], 'stroke-width': dead || isBad ? 1.1 : 0.9 }, gn);
+      el('text', { x: p[0], y: p[1] }, gn).textContent = s;
+      el('text', { x: p[0], y: p[1] + 6.6 }, gn).textContent = NAME[s];
+      var sub = dead ? 'stopped' : b ? 'benched 30 s' : rate[s] && oks.some(function (e) { return e.source === s && e.T <= t; }) ? (rate[s] / 1000).toFixed(1) + ' Mbit/s' : 'not tested yet';
+      el('text', { x: p[0], y: p[1] + 9.4, class: dead || b ? 'bad' : 's' }, gn).textContent = sub;
+      el('text', { x: p[0], y: p[1] + 12, class: 's' }, gn).textContent = sent + ' piece' + (sent === 1 ? '' : 's') + ' sent';
+    });
+    el('circle', { cx: POS.relay[0], cy: POS.relay[1], r: 3.4, fill: 'var(--panel)', stroke: 'var(--muted)', 'stroke-width': 0.7 }, gn);
+    el('text', { x: POS.relay[0] - 5, y: POS.relay[1] - 1.2, class: 'e' }, gn).textContent = 'Relay node';
+    el('text', { x: POS.relay[0] - 5, y: POS.relay[1] + 1.8, class: 's e' }, gn).textContent = 'passes pieces on';
+    var got = oks.filter(function (e) { return e.T <= t; }).length;
+    var landed = oks.some(function (e) { return t >= e.T && t < e.T + 350; });
+    var cStroke = flash && flash.ev === 'reject' ? 'var(--bad)' : t >= END || landed ? 'var(--ok)' : 'var(--ink)';
+    el('circle', { cx: POS.client[0], cy: POS.client[1], r: 4.6, fill: 'var(--panel)', stroke: cStroke, 'stroke-width': landed || flash ? 1.3 : 0.9 }, gn);
+    el('text', { x: POS.client[0], y: POS.client[1] }, gn).textContent = t >= END ? '✓' : 'you';
+    el('text', { x: POS.client[0] + 6, y: POS.client[1] - 1.2, class: 'b' }, gn).textContent = 'Our computer';
+    el('text', { x: POS.client[0] + 6, y: POS.client[1] + 1.8, class: 's b' }, gn).textContent = got + ' of ' + CHUNKS + ' pieces checked';
+    if (flash && flash.ev === 'reject') el('text', { x: POS.client[0] - 6, y: POS.client[1], class: 'bad e' }, gn).textContent = '✗ wrong fingerprint';
+  }
+
+  function drawBar(x, flash) {
+    for (var c = 0; c < CHUNKS; c++) {
+      var okE = oks.filter(function (e) { return e.chunk === c && e.T <= t; })[0];
+      var cls = '', w = 0;
+      if (okE) { cls = 'd' + okE.source.slice(1); w = 100; if (failedFirst[c]) cls += ' redo'; }
+      else if (flash && flash.chunk === c) cls = 'bad';
+      else if (x && x.chunk === c) {
+        if (down(x.src, t)) cls = 'wait';
+        else { cls = 'a' + x.src.slice(1); w = x.how === 'stall' ? 0 : Math.min(100, 100 * (t - x.s) / (x.e - x.s)); }
+      }
+      if (cells[c].className !== cls) cells[c].className = cls;
+      cells[c].firstChild.style.width = w + '%';
+    }
+  }
+
+  function say(x, flash) {
+    var got = oks.filter(function (e) { return e.T <= t; }).length;
+    var s;
+    if (t >= END) s = '✅ All ' + CHUNKS + ' pieces arrived and the whole file matches the original.';
+    else if (flash && flash.ev === 'reject') s = '✗ ' + NAME[flash.source] + ' sent piece ' + flash.chunk + ' with the wrong fingerprint. Thrown away, fetching it again from ' + NAME[nextFor(flash).source] + '.';
+    else if (flash && flash.ev === 'stall') s = '✗ ' + NAME[flash.source] + ' went silent: 4 s with no bytes. Dropping the half piece ' + flash.chunk + ', switching to ' + NAME[nextFor(flash).source] + '.';
+    else if (x && down(x.src, t)) s = (x.s >= fault.T ? 'Trying ' + NAME[x.src] + ' again for piece ' + x.chunk + ', but it is still unplugged. ' : NAME[x.src] + ' was unplugged while sending piece ' + x.chunk + '. ') + 'No bytes for ' + Math.min(4, (t - Math.max(x.s, fault.T)) / 1000).toFixed(1) + ' s (limit 4 s).';
+    else if (x) s = 'Getting piece ' + x.chunk + ' (of 0–' + (CHUNKS - 1) + ')' + ' from ' + NAME[x.src] + '.';
+    else if (t < (xfers[0] ? xfers[0].s : 0)) s = 'Asking all 3 nodes for the list of piece fingerprints…';
+    else s = 'Picking the next node…';
+    $('rp-say').textContent = s;
+    $('rp-cnt').textContent = got + '/' + CHUNKS + ' pieces';
+  }
+
+  function drawLog() {
+    var n = 0;
+    while (n < ev.length && ev[n].T <= t) n++;
+    if (n > shown) for (var j = shown; j < n; j++) rows[j].hidden = false;
+    else if (n < shown) for (j = n; j < shown; j++) rows[j].hidden = true;
+    shown = n;
+    var c2 = n - 1;
+    if (c2 !== cur) {
+      if (cur >= 0) rows[cur].classList.remove('cur');
+      if (c2 >= 0) rows[c2].classList.add('cur');
+      cur = c2;
+      if (follow && c2 >= 0) {
+        var li = rows[c2];
+        auto = true;
+        log.scrollTop = Math.max(0, li.offsetTop - log.clientHeight + li.offsetHeight + 4);
+      }
+    }
+  }
+  log.addEventListener('scroll', function () {
+    if (auto) { auto = false; return; }
+    var atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    follow = atEnd;
+    $('rp-pill').hidden = follow;
+  }, { passive: true });
+  $('rp-pill').onclick = function () { follow = true; this.hidden = true; cur = -2; drawLog(); };
+
+  function draw() {
+    var x = active(t), flash = recent(t);
+    drawMesh(x, flash); drawBar(x, flash); say(x, flash); drawLog();
+    var unlocked = t >= END;
+    if ($('rp-open').hidden === unlocked) {
+      $('rp-open').hidden = !unlocked; $('rp-lock').hidden = unlocked;
+      if (!unlocked) document.querySelector('#rp-open audio').pause();
+    }
+    $('rp-time').value = t;
+    $('rp-clock').innerHTML = '';
+    if (playing && rateAt(t) < speed) { var sl = document.createElement('span'); sl.className = 'rp-slow'; sl.textContent = 'slow motion ' + SLOW + '× · '; $('rp-clock').appendChild(sl); }
+    $('rp-clock').appendChild(document.createTextNode((t / 1000).toFixed(1) + ' s / ' + (END / 1000).toFixed(1) + ' s'));
+    $('rp-play').textContent = playing ? '❚❚ Pause' : t >= END ? '↺ Replay' : '▶ Play';
+  }
+  function frame(now) {
+    if (!playing) return;
+    t = Math.min(END, t + (now - last) * rateAt(t)); last = now;
+    if (t >= END) { playing = false; if (firstPlay && !touched) setSpeed(1); firstPlay = false; }
+    draw();
+    if (playing) requestAnimationFrame(frame);
+  }
+  $('rp-play').onclick = function () {
+    if (playing) { playing = false; draw(); return; }
+    if (t >= END) { t = 0; follow = true; $('rp-pill').hidden = true; }
+    playing = true; last = performance.now(); requestAnimationFrame(frame); draw();
+  };
+  document.querySelectorAll('#rp .speed button').forEach(function (b) {
+    b.onclick = function () {
+      touched = true; setSpeed(Number(b.dataset.x));
+    };
+  });
+  function setSpeed(x) {
+    speed = x;
+    document.querySelectorAll('#rp .speed button').forEach(function (o) { o.setAttribute('aria-pressed', String(Number(o.dataset.x) === x)); });
+  }
+  $('rp-step').onclick = function () {
+    var nx = ev.filter(function (e) { return e.T > t; })[0];
+    t = nx ? nx.T : END; playing = false; draw();
+  };
+  $('rp-auto').onchange = draw;
+  $('rp-time').addEventListener('input', function () { t = Number(this.value); draw(); });
+  draw();
+})();
+</script>
 
 <h2>What happened, in three steps</h2>
 <ol class="steps">
