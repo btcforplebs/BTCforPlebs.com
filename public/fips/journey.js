@@ -27,14 +27,14 @@
   ];
 
   var CAP = {
-    write: 'You write “hi, it’s me” to a friend. All your app knows is their npub.',
-    addr: 'The npub becomes an address. Its SHA-256 hash, cut to 16 bytes, is the node_addr the mesh routes on. fd plus the first 15 of those bytes makes an IPv6 address, so ordinary apps can use it too.',
+    write: 'You write “hi, it’s me” to a friend. All your node needs is their node’s npub (their node key, not their Nostr npub).',
+    addr: 'The node’s npub becomes an address. Its SHA-256 hash, cut to 16 bytes, is the node_addr the mesh routes on. fd plus the first 15 of those bytes makes an IPv6 address, so ordinary apps can use it too.',
     hs1: 'First you agree on a key: a Noise XK handshake. Message 1 (SessionSetup) carries both your tree positions, and each node it passes remembers them. (If your node doesn’t know your friend’s position yet, a quick lookup finds it first.)',
     hs2: 'Message 2 (SessionAck) comes back the same way, so the nodes learn the way back too.',
-    hs3: 'Message 3 tells your friend who you are, encrypted. Only now do they learn it. You two now share a session key nobody else has.',
+    hs3: 'Message 3 tells your friend’s node which node you are, encrypted. Only now do they learn it. You two now share a session key nobody else has.',
     wrap: 'Two layers. Your message is sealed with the session key (gold, inside) that only your friend can open. Then it’s wrapped in the key for the link to your neighbor B (colored, outside).',
     hop0: 'Your node checks its neighbor’s bloom filter. B says “maybe”, and B is closer to your friend in the tree. Off it goes, over the You–B link.',
-    hop1: 'B removes the outer layer and sees only where it’s going (a node_addr, not the npub). Bloom filters: root says “maybe”, E says “no”. B wraps it in the B–root link key and sends it on.',
+    hop1: 'B removes the outer layer and sees only where it’s going (a node_addr, not the node’s npub). Bloom filters: root says “maybe”, E says “no”. B wraps it in the B–root link key and sends it on.',
     hop2: 'The root does the same: C says “maybe” and is closer to your friend. New outer layer, the root–C link key. The gold seal inside is never opened on the way.',
     hop3: 'Your friend is C’s direct neighbor, so C sends it straight there, wrapped in the C–Friend link key.',
     deliver: 'Your friend’s node removes the last link layer, then opens the gold seal with the shared session key. “hi, it’s me” arrives. No node on the way could read it.'
@@ -158,7 +158,7 @@
     // Caption and readout.
     var dist = 4;
     if (stage === 0) {
-      cap = CAP.write; r0 = 'To: npub193xd67jtpnhz9p…cnz4ysvr282t'; r1 = 'From: your app'; r2 = 'Layers: none yet';
+      cap = CAP.write; r0 = 'To node: npub193xd67jtpnhz9p…cnz4ysvr282t'; r1 = 'From: your node'; r2 = 'Layers: none yet';
       valText = 'write';
     } else if (stage === 1) {
       cap = CAP.addr; r0 = 'Name: npub193xd67…svr282t.fips'; r1 = 'node_addr: 6802cebba142a5d7…'; r2 = 'IPv6: fd68:2ce:bba1:42a5:…';

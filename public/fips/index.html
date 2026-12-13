@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'self'">
-<title>FIPS explained: a mesh network where your npub is your address</title>
-<meta name="description" content="A plain-language guide to FIPS: a self-organizing, end-to-end encrypted mesh network that uses Nostr npubs as addresses. How it works, how to use it today, and how to build apps on it.">
+<title>FIPS explained: a mesh network where each node&#39;s npub is its address</title>
+<meta name="description" content="A plain-language guide to FIPS: a self-organizing, end-to-end encrypted mesh network that gives every node its own key, and uses that node key&#39;s npub as the node&#39;s address. Never your Nostr account key. How it works, how to use it today, and how to build apps on it.">
 <style>
 body { font: 17px/1.55 system-ui, sans-serif; color: #111; background: #fff; max-width: 46rem; margin: 0 auto; padding: 1rem; }
 a { color: #0645ad; } h1 { font-size: 1.8rem; line-height: 1.2; margin: .5rem 0; } h2 { font-size: 1.4rem; margin-top: 2.5rem; border-top: 2px solid #111; padding-top: 1rem; } h3 { font-size: 1.1rem; margin-top: 1.6rem; }
@@ -36,15 +36,16 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 </head>
 <body>
 <p><a href="/">BTCforPlebs</a></p>
-<h1>FIPS: a mesh network where your npub is your address</h1>
-<p class="lead">FIPS is a mesh network where your Nostr public key (your npub) is your address. There's no central server. Every connection between two people is encrypted from end to end. This page explains what it is, how it works, how to use it today, and how to build on it.</p>
+<h1>FIPS: a mesh network where each node&#39;s npub is its address</h1>
+<p class="lead">FIPS is a mesh network where every device on it (a node) has its own key, and that key&#39;s npub is the node&#39;s address. There's no central server. Every connection between two people is encrypted from end to end. This page explains what it is, how it works, how to use it today, and how to build on it.</p>
+<p><strong>Don&#39;t reuse your Nostr account key for a node.</strong> A node key is a separate key made just for that node. It is not the npub you use on Nostr. Using your account key would put its secret on the device and tie your Nostr account to everything that node does on the mesh.</p>
 
 <p>FIPS stands for <strong>Free Internetworking Peering System</strong>. It is an open-source project by Johnathan Corgan, MIT licensed: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a>. This page is a plain-language guide based on the project&#39;s own <a href="https://github.com/jmcorgan/fips/tree/master/docs/design">design docs</a>, and the diagrams are theirs. FIPS is still under active development, and its protocol and APIs are not stable yet. Everything here follows release v0.5.2.</p>
 <nav class="toc"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#build">4. Build on FIPS</a> <a href="#more">Read more</a></nav>
 
 <section id="journey" aria-labelledby="journey-h">
 <h2 id="journey-h">Follow one message across the mesh</h2>
-<p class="small">Drag the slider to move one message from your app to a friend, and back again. Every step follows the FIPS design docs (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-architecture.md">architecture</a>, <a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-session-layer.md">sessions</a>, <a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-mesh-operation.md">routing</a>).</p>
+<p class="small">Drag the slider to move one message from your node to a friend&#39;s node, and back again. Every step follows the FIPS design docs (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-architecture.md">architecture</a>, <a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-session-layer.md">sessions</a>, <a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-mesh-operation.md">routing</a>).</p>
 <div class="journey">
 <ol class="jsteps" id="jsteps">
 <li><button type="button" data-at="40">Write</button></li>
@@ -54,10 +55,10 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <li><button type="button" data-at="590">Hops</button></li>
 <li><button type="button" data-at="1000">Deliver</button></li>
 </ol>
-<p class="jcap" id="jcap">You write &ldquo;hi, it&#39;s me&rdquo; to a friend. All your app knows is their npub.</p>
+<p class="jcap" id="jcap">You write &ldquo;hi, it&#39;s me&rdquo; to a friend. All your node needs is their node&#39;s npub (their node key, not their Nostr npub).</p>
 <div class="jstage">
 <svg id="jsvg" viewBox="-12 0 384 392" role="img" aria-labelledby="jsvg-t">
-<title id="jsvg-t">A small FIPS mesh: you, your friend, and four nodes between you, joined in a tree under one root. The picture follows the slider.</title>
+<title id="jsvg-t">A small FIPS mesh: your node, your friend&#39;s node, and four nodes between them, joined in a tree under one root. The picture follows the slider.</title>
 <g stroke="#9a9a9a" stroke-width="2">
 <line x1="180" y1="40" x2="95" y2="125"/><line x1="180" y1="40" x2="265" y2="125"/>
 <line x1="95" y1="125" x2="45" y2="215"/><line x1="95" y1="125" x2="145" y2="215"/>
@@ -103,7 +104,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 </g>
 </svg>
 </div>
-<div class="jread" id="jread"><div id="jr0">To: npub193xd67jtpnhz9p…cnz4ysvr282t</div><div id="jr1">From: your app</div><div id="jr2">Layers: none yet</div></div>
+<div class="jread" id="jread"><div id="jr0">To node: npub193xd67jtpnhz9p…cnz4ysvr282t</div><div id="jr1">From: your node</div><div id="jr2">Layers: none yet</div></div>
 <label class="jlabel" for="jslider">Drag to move the message (arrow keys work too)</label>
 <input type="range" id="jslider" min="0" max="1000" step="1" value="0" aria-valuetext="Step 1 of 6, write">
 </div>
@@ -112,9 +113,9 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 
 <h2 id="what">1. What FIPS is, and why</h2>
 
-<h3>Your npub is your address</h3>
+<h3>The node&#39;s npub is its address</h3>
 <p>On the internet, your address is an IP number that someone else hands out: your internet provider, your phone company, your Wi-Fi router. It changes when you move, and someone else controls it.</p>
-<p>On FIPS, every computer or phone (a <strong>node</strong>) makes its own key pair, the same kind Nostr uses. The public half, the npub, <em>is</em> its address. Nobody hands it out, and nobody can take it away. If you know someone&#39;s npub, you can reach them, wherever they are: behind a home router, on a phone over cellular, or on a laptop with only Bluetooth in range.</p>
+<p>On FIPS, every computer or phone (a <strong>node</strong>) makes its own key pair, the same kind Nostr uses, just for that node. The public half, the node&#39;s npub, <em>is</em> its address. It&#39;s a separate key, never your Nostr account key. Nobody hands it out, and nobody can take it away. If you know a node&#39;s npub, you can reach it, wherever it is: behind a home router, on a phone over cellular, or on a laptop with only Bluetooth in range.</p>
 <h3>A mesh with no central server</h3>
 <p>Nodes connect to the nodes near them, and pass traffic along for each other. There&#39;s no address registry, no routing server and no company in the middle. Connect to one other node and you can reach the whole mesh. If a node or link goes away, the mesh routes around it by itself.</p>
 <p>FIPS can run two ways (<a href="https://github.com/jmcorgan/fips#what-fips-does">upstream README</a>):</p>
@@ -123,7 +124,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <li><strong>From the ground up</strong>, over Wi-Fi, Ethernet or Bluetooth with no internet at all. Any node that joins gets an address and a path to every other node.</li>
 </ul>
 <h3>Encrypted end to end</h3>
-<p>When you talk to someone on FIPS, only the two of you can read it. The nodes in between carry your packets but can&#39;t read them, and they don&#39;t even learn the npubs at each end. They only see a short hash of the destination.</p>
+<p>When you talk to someone on FIPS, only the two of you can read it. The nodes in between carry your packets but can&#39;t read them, and they don&#39;t even learn the node npubs at each end. They only see a short hash of the destination.</p>
 <h3>What FIPS is not</h3>
 <p>Upstream is clear about this (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-concepts.md#specific-design-goals">concepts</a>):</p>
 <ul>
@@ -133,10 +134,10 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <h2 id="how">2. How it works, at a glance</h2>
 
 <h3>Nodes and links</h3>
-<p>A <strong>node</strong> is any device running FIPS. A <strong>link</strong> is a direct connection between two nodes, over any medium that can carry packets. When two nodes link up, each proves it holds the private key for its npub. Traffic then hops from node to node, across links, until it reaches the one it&#39;s for.</p>
+<p>A <strong>node</strong> is any device running FIPS. A <strong>link</strong> is a direct connection between two nodes, over any medium that can carry packets. When two nodes link up, each proves it holds the private key for its node npub. Traffic then hops from node to node, across links, until it reaches the one it&#39;s for.</p>
 <figure><img src="diagrams/fips-mesh-topology.svg" alt="Diagram of a FIPS mesh: nodes joined by links, with one root at the top of the tree" loading="lazy"><figcaption>A mesh of nodes and links. Diagram: FIPS project.</figcaption></figure>
 
-<h3>How a packet finds an npub</h3>
+<h3>How a packet finds a node</h3>
 <p>No node knows the whole map. Instead, two simple tools let each node make a good local choice at every hop (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-mesh-operation.md">mesh operation</a>).</p>
 <p><strong>1. A spanning tree gives every node a position.</strong> The nodes agree on one root (the node with the smallest address, so there&#39;s no vote), and each node picks the neighbor closest to that root as its &quot;parent&quot;. That forms a tree across the mesh. A node&#39;s position is its path up to the root, like a street address: country, city, street. From two positions you can tell how far apart two nodes are, without knowing anything else about the mesh.</p>
 <p><strong>2. Bloom filters say which way to go.</strong> A bloom filter is a small summary of a set (1 KB in FIPS). It can answer &quot;is this in the set?&quot; with either &quot;definitely not&quot; or &quot;maybe&quot;. Each node tells each neighbor, in a bloom filter, which nodes can be reached through it. These summaries spread along the tree, so a node can look at its neighbors and see which direction a destination lies in (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-bloom-filters.md">bloom filters</a>).</p>
@@ -161,11 +162,11 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 </ul>
 <p>Both layers use the <a href="https://noiseprotocol.org/">Noise protocol framework</a>, the same family WireGuard uses. Both apply even between direct neighbors, so nothing breaks when the path between two people changes.</p>
 <h3>fd00 addresses and .fips names</h3>
-<p>Most programs today speak IP, not npubs. So FIPS gives every node an IPv6 address worked out from its key: <code>fd</code> followed by the start of a hash of the npub. And it gives every node a name: <code>npub1….fips</code>. Look up that name and FIPS hands back the <code>fd…</code> address (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-ipv6-adapter.md#dns-as-entry-point">IPv6 adapter</a>).</p>
-<p>That means ordinary programs work over FIPS unchanged: a web browser, SSH, a file transfer or a video call. Point them at <code>npub1….fips</code> and the traffic goes over the mesh, encrypted, through a virtual network interface called <code>fips0</code>. Programs written for FIPS can skip IP and talk to an npub directly (section 4).</p>
-<figure><img src="diagrams/fips-identity-derivation.svg" alt="Diagram of how one key gives the npub, the routing hash and the fd IPv6 address" loading="lazy"><figcaption>One key pair gives all three: the npub, the hash used for routing, and the fd IPv6 address. Diagram: FIPS project.</figcaption></figure>
+<p>Most programs today speak IP, not npubs. So FIPS gives every node an IPv6 address worked out from its key: <code>fd</code> followed by the start of a hash of the node&#39;s npub. And it gives every node a name: <code>npub1….fips</code>. Look up that name and FIPS hands back the <code>fd…</code> address (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-ipv6-adapter.md#dns-as-entry-point">IPv6 adapter</a>).</p>
+<p>That means ordinary programs work over FIPS unchanged: a web browser, SSH, a file transfer or a video call. Point them at <code>npub1….fips</code> and the traffic goes over the mesh, encrypted, through a virtual network interface called <code>fips0</code>. Programs written for FIPS can skip IP and talk to a node&#39;s npub directly (section 4).</p>
+<figure><img src="diagrams/fips-identity-derivation.svg" alt="Diagram of how one node key gives the node&#39;s npub, the routing hash and the fd IPv6 address" loading="lazy"><figcaption>One node key pair gives all three: the node&#39;s npub, the hash used for routing, and the fd IPv6 address. Diagram: FIPS project.</figcaption></figure>
 
-<figure><img src="diagrams/fips-native-api-stack-comparison.svg" alt="Diagram comparing an ordinary program going through fips0 with a FIPS-aware program talking to an npub directly" loading="lazy"><figcaption>Two ways into the same mesh: ordinary programs through fips0 (left), FIPS-aware programs by npub (right). Diagram: FIPS project.</figcaption></figure>
+<figure><img src="diagrams/fips-native-api-stack-comparison.svg" alt="Diagram comparing an ordinary program going through fips0 with a FIPS-aware program talking to a node&#39;s npub directly" loading="lazy"><figcaption>Two ways into the same mesh: ordinary programs through fips0 (left), FIPS-aware programs by node npub (right). Diagram: FIPS project.</figcaption></figure>
 
 <h3>Transports: internet, LAN, Bluetooth and more</h3>
 <p>FIPS doesn&#39;t care what carries its packets, as long as something does. A single path can cross several kinds of link, and your programs never notice. As of v0.5.2 (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-transport-layer.md#implementation-status">transport status</a>):</p>
@@ -204,7 +205,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <ul>
 <li><a href="https://github.com/jmcorgan/fips/blob/master/docs/tutorials/join-the-test-mesh.md">Join the test mesh</a></li>
 <li><a href="https://github.com/jmcorgan/fips/blob/master/docs/tutorials/reach-mesh-services.md">Reach services on the mesh</a> and <a href="https://github.com/jmcorgan/fips/blob/master/docs/tutorials/host-a-service.md">host your own</a></li>
-<li><a href="https://github.com/jmcorgan/fips/blob/master/docs/how-to/persistent-identity.md">Keep the same npub across restarts</a></li>
+<li><a href="https://github.com/jmcorgan/fips/blob/master/docs/how-to/persistent-identity.md">Keep the same node key across restarts</a></li>
 <li><a href="https://github.com/jmcorgan/fips/blob/master/docs/tutorials/ground-up-mesh.md">Build a mesh with no internet at all</a></li>
 <li><a href="https://github.com/jmcorgan/fips/blob/master/docs/how-to/set-up-bluetooth-peer.md">Set up a Bluetooth peer</a></li>
 </ul>
@@ -219,11 +220,11 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <p>Two demos on this site show FIPS in action: <a href="/fips-audio/">a file that survives a broken network</a> and a <a href="/fips-mesh-sim/">mesh simulator</a> you can watch route around failures.</p>
 <h2 id="build">4. Build on FIPS</h2>
 
-<p>This part is for developers who want their own app to talk over FIPS. Most apps don&#39;t need anything special: run the daemon (or FIPS Node) and use ordinary TCP or UDP to an <code>fd…</code> address or a <code>.fips</code> name. This section covers the <strong>native API</strong>, which lets a program talk to an npub directly, without IP.</p>
+<p>This part is for developers who want their own app to talk over FIPS. Most apps don&#39;t need anything special: run the daemon (or FIPS Node) and use ordinary TCP or UDP to an <code>fd…</code> address or a <code>.fips</code> name. This section covers the <strong>native API</strong>, which lets a program talk to a node&#39;s npub directly, without IP.</p>
 <p>The native API is <strong>experimental</strong> upstream. It&#39;s off by default, and its Rust surface and line protocol may change in any release (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/reference/native-api.md">native API reference</a>).</p>
 <p>Status labels: <strong>Works</strong> means you can build on it today. <strong>Experimental</strong> means it runs, but only in a prototype or test setup. <strong>Not yet</strong> means it&#39;s being built or only planned.</p>
-<h3>An address is an npub and a port</h3>
-<p>A native address is a public key plus a port, written <code>npub1...:4242</code>. Nothing else names an end: no IP address and no DNS name. Turning an npub into a key is plain bech32 decoding, done locally with no lookup. Your program opens a <strong>flow</strong> to a peer&#39;s npub and port and gets back an ordinary socket descriptor, and uses normal socket calls on it.</p>
+<h3>An address is a node&#39;s npub and a port</h3>
+<p>A native address is a node&#39;s public key plus a port, written <code>npub1...:4242</code>. Nothing else names an end: no IP address and no DNS name. Turning a node npub into a key is plain bech32 decoding, done locally with no lookup. Your program opens a <strong>flow</strong> to a peer node&#39;s npub and port and gets back an ordinary socket descriptor, and uses normal socket calls on it.</p>
 <h3>Ports come in tiers, and apps get 1024 and up</h3>
 <table>
 <thead>
@@ -263,8 +264,8 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <li><code>recv</code> returning 0 bytes means an empty datagram, not &quot;closed&quot;.</li>
 <li>Each datagram has a size limit, <code>max_payload()</code>. With default settings it was 1,247 bytes in our tests.</li>
 </ul>
-<h3>The caller&#39;s npub is verified, but nobody checks who may call</h3>
-<p>When a flow arrives, <code>peer_addr()</code> gives the sender&#39;s npub. It comes from the encrypted session the node already proved, not from anything in the packet, so you can trust <strong>who the sender is</strong>.</p>
+<h3>The calling node&#39;s npub is verified, but nobody checks who may call</h3>
+<p>When a flow arrives, <code>peer_addr()</code> gives the sending node&#39;s npub. It comes from the encrypted session the node already proved, not from anything in the packet, so you can trust <strong>who the sender is</strong>.</p>
 <p>But upstream says plainly that the native API is <strong>&quot;not an authorization boundary&quot;</strong> (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md">design note</a>):</p>
 <ul>
 <li><strong>Any node on the mesh can open a flow to any port you listen on.</strong> The node checks only that something holds the port, not who&#39;s calling.</li>
@@ -460,14 +461,14 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <li><strong>Listens are cleared when the tunnel restarts.</strong> If <code>status</code>&#39;s <code>uptime_s</code> drops, listen again.</li>
 <li><strong>On a Mac</strong>, your socket must already be bound to the node&#39;s mesh address before you send <code>listen</code>, and a server on every address (<code>[::]</code>) is refused.</li>
 <li><strong>On a Mac with only the <code>network.client</code> sandbox permission</strong>, <code>connect()</code> your UDP socket to <code>127.0.0.1:4240</code> before sending, or you won&#39;t receive the reply. The bridge&#39;s docs don&#39;t say this yet.</li>
-<li>The peer&#39;s identity here is <strong>its mesh address</strong>, not an npub handed to your socket. The address is a hash of the peer&#39;s key, so you can map it back by working out the <code>fd…</code> address of each npub you expect and comparing. Your app must still check who connects, for example with its own sign-in or allow list.</li>
+<li>The peer&#39;s identity here is <strong>its mesh address</strong>, not a node npub handed to your socket. The address is a hash of the peer&#39;s key, so you can map it back by working out the <code>fd…</code> address of each node npub you expect and comparing. Your app must still check who connects, for example with its own sign-in or allow list.</li>
 </ul>
-<p><strong>Native flow hand-off (Not yet).</strong> FIPS Node handing your app a native flow, named by npub and port with the verified peer npub, is being built now. Its API isn&#39;t settled, so don&#39;t build against it yet.</p>
+<p><strong>Native flow hand-off (Not yet).</strong> FIPS Node handing your app a native flow, named by node npub and port with the verified peer node npub, is being built now. Its API isn&#39;t settled, so don&#39;t build against it yet.</p>
 <h3>A node inside your own iPhone app (Experimental)</h3>
 <p>Upstream has no way to use the native API inside an iOS app. We&#39;re testing a small engine patch (about 120 lines, not upstream, not in any shipped app) that gives an app an in-process <code>connect</code> and <code>listen</code> returning the same <code>FipsStream</code> and <code>FipsListener</code> as above. It has run on the iOS Simulator and on Mac, not yet on an iPhone. On Apple it was slightly slower than the packet path in our tests (about 0.3 ms more per round trip, and 1.5-2x the receive-side CPU), because each datagram crosses one more kernel socket. Treat it as a preview of the API shape. An app doing this would also hold the mesh key itself, and would stop serving when iOS suspends it.</p>
 <h3>Security rules for app developers</h3>
 <ol>
-<li><strong>Check the peer&#39;s npub on every flow, before you act on any byte.</strong> <code>peer_addr()</code> is proven by the session handshake, so it&#39;s safe to compare against your allow list. The node won&#39;t do it for you. Refuse by dropping the flow.</li>
+<li><strong>Check the peer node&#39;s npub on every flow, before you act on any byte.</strong> <code>peer_addr()</code> is proven by the session handshake, so it&#39;s safe to compare against your allow list. The node won&#39;t do it for you. Refuse by dropping the flow.</li>
 <li><strong>Never use the user&#39;s Nostr account key (nsec) as the mesh key.</strong> The node has its own key. FIPS Node&#39;s <code>status</code> returns the <strong>mesh</strong> key, never an account key, and the client refuses an nsec as an address. Don&#39;t store, send or sign with an account nsec over this API.</li>
 <li><strong>Treat access to the API socket like the node&#39;s private key.</strong> Anyone in the <code>fips</code> group can send as the node and listen on its ports. Don&#39;t add users to that group casually, and never hand a flow descriptor to a process you don&#39;t trust: the descriptor carries the right to send.</li>
 <li><strong>Pick a port, and handle <code>EADDRINUSE</code>.</strong> Another program may hold it. Show a clear error or let the user choose another; don&#39;t silently take a random one if peers expect a fixed number. On FIPS Node the error is <code>addr_in_use</code>.</li>
@@ -493,7 +494,7 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <p><strong>v2 listeners: not published.</strong> Upstream says the v2 API &quot;retires ports entirely in favour of a listener, connection and stream model&quot;, and nothing in today&#39;s API governs it. Open questions we&#39;d like answered:</p>
 <ul>
 <li>How does an app name a service if there are no ports, and who owns a name?</li>
-<li>Who decides which npubs may reach a service: the app, as today, or the node before delivery?</li>
+<li>Who decides which node npubs may reach a service: the app, as today, or the node before delivery?</li>
 <li>How does a node tell local apps apart on platforms where every app runs as the same user, like iOS?</li>
 <li>Will reliable streams arrive in v1 first, and with what API?</li>
 <li>Will there be an official in-process API for nodes inside apps (iOS, Android)?</li>
@@ -504,8 +505,8 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <p>These are the connections and layers we still have questions about. Each says what&#39;s true today and what we don&#39;t know yet. They&#39;re questions, not answers, and upstream may already have plans we haven&#39;t seen.</p>
 <ol>
 <li><strong>Who hands out ports?</strong> Today it&#39;s first come, first served: whichever program asks for a port first holds it, and the next one gets <code>EADDRINUSE</code> (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/reference/native-api.md?plain=1#L97-L102">native API reference</a>). Two apps that pick the same number can&#39;t both run on one node. Open: should a node app hand ports out, or should apps agree on fixed numbers?</li>
-<li><strong>How does a caller find a service?</strong> Nothing is published. The bloom filters carry node addresses, not ports or services (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-bloom-filters.md?plain=1#L133-L137">bloom filters</a>), so a caller has to know the npub and the port ahead of time. Open: are the filters only ever for reachability, or will a caller be able to ask a node what it serves?</li>
-<li><strong>Who may connect?</strong> The caller&#39;s npub is verified, but there&#39;s no allow list per listener: the API is &quot;not an authorization boundary&quot; (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md?plain=1#L121-L124">design note</a>). Each app checks callers itself. Open: should the node refuse callers before delivery, per service?</li>
+<li><strong>How does a caller find a service?</strong> Nothing is published. The bloom filters carry node addresses, not ports or services (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-bloom-filters.md?plain=1#L133-L137">bloom filters</a>), so a caller has to know the node&#39;s npub and the port ahead of time. Open: are the filters only ever for reachability, or will a caller be able to ask a node what it serves?</li>
+<li><strong>Who may connect?</strong> The calling node&#39;s npub is verified, but there&#39;s no allow list per listener: the API is &quot;not an authorization boundary&quot; (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md?plain=1#L121-L124">design note</a>). Each app checks callers itself. Open: should the node refuse callers before delivery, per service?</li>
 <li><strong>Streams.</strong> Datagrams only today. Reliable Object Delivery (ROD) is planned for v2 and &quot;may be pulled forward&quot; (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md?plain=1#L36-L38">design note</a>), and v2 replaces ports with a listener, connection and stream model (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md?plain=1#L102-L104">same note</a>). Open: will ROD come to today&#39;s API first, or only with v2?</li>
 <li><strong>One identity per node, or one per app?</strong> Today every program on a node sends as the node&#39;s one npub (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md?plain=1#L121-L123">design note</a>), so a peer can tell which node is calling, not which app. Open: should each app have its own key, and how would that fit with one address per node?</li>
 <li><strong>Sharing a node on iOS.</strong> Upstream hands a flow to a program as a socket over <code>SCM_RIGHTS</code>, which exists only on Linux, FreeBSD and macOS (<a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/design/fips-native-api.md?plain=1#L92-L94">design note</a>). iOS apps can&#39;t pass sockets to each other at all. Today an app reaches FIPS Node through a local port, and the hand-off being built is planned to add a one-time token. A token proves who asked, not who is allowed, and any app on the device can reach a local port. Open: what is the right way for many apps to share one node app on iOS?</li>
