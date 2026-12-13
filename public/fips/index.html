@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'self'">
 <title>FIPS explained: a mesh network where your npub is your address</title>
 <meta name="description" content="A plain-language guide to FIPS: a self-organizing, end-to-end encrypted mesh network that uses Nostr npubs as addresses. How it works, how to use it today, and how to build apps on it.">
 <style>
@@ -17,6 +17,21 @@ table { border-collapse: collapse; margin: .75rem 0; display: block; overflow-x:
 figure { margin: 1.25rem 0; } figure img { display: block; width: 100%; height: auto; background: #0d1117; border-radius: 6px; }
 figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 @media (max-width: 520px) { body { font-size: 16px; } h1 { font-size: 1.45rem; } .lead { font-size: 1.05rem; } }
+/* Slider picture: one message across the mesh */
+.journey { min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; padding: .5rem 0 .25rem; scroll-margin-top: 0; }
+.journey p { margin: .3rem 0; }
+.jsteps { list-style: none; display: flex; gap: .25rem; padding: 0; margin: 0 0 .3rem; }
+.jsteps li { flex: 1 1 auto; }
+.jsteps button { width: 100%; white-space: nowrap; font: inherit; font-size: .76rem; padding: .3rem .3rem; border: 1px solid #111; border-radius: 999px; background: #fff; color: #111; cursor: pointer; }
+.jsteps button[aria-current] { background: #111; color: #fff; }
+.jcap { min-height: 5.8em; font-size: .98rem; line-height: 1.45; }
+.jstage { flex: 1 1 auto; position: relative; min-height: 260px; }
+.jstage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jread { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; line-height: 1.45; background: #f4f4f4; border: 1px solid #ddd; padding: .4rem .6rem; min-height: 4.5em; overflow-wrap: anywhere; }
+.jlabel { display: block; margin-top: .4rem; font-size: .85rem; color: #444; }
+#jslider { display: block; width: 100%; height: 44px; margin: 0; accent-color: #0645ad; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .journey * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 520px) { .jcap { min-height: 7.25em; font-size: .9rem; } .jread { font-size: .72rem; } }
 </style>
 </head>
 <body>
@@ -25,7 +40,75 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <p class="lead">FIPS is a mesh network where your Nostr public key (your npub) is your address. There's no central server. Every connection between two people is encrypted from end to end. This page explains what it is, how it works, how to use it today, and how to build on it.</p>
 
 <p>FIPS stands for <strong>Free Internetworking Peering System</strong>. It is an open-source project by Johnathan Corgan, MIT licensed: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a>. This page is a plain-language guide based on the project&#39;s own <a href="https://github.com/jmcorgan/fips/tree/master/docs/design">design docs</a>, and the diagrams are theirs. FIPS is still under active development, and its protocol and APIs are not stable yet. Everything here follows release v0.5.2.</p>
-<nav class="toc"><a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#build">4. Build on FIPS</a> <a href="#more">Read more</a></nav>
+<nav class="toc"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#build">4. Build on FIPS</a> <a href="#more">Read more</a></nav>
+
+<section id="journey" aria-labelledby="journey-h">
+<h2 id="journey-h">Follow one message across the mesh</h2>
+<p class="small">Drag the slider to move one message from your app to a friend, and back again. Every step follows the FIPS design docs (<a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-architecture.md">architecture</a>, <a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-session-layer.md">sessions</a>, <a href="https://github.com/jmcorgan/fips/blob/master/docs/design/fips-mesh-operation.md">routing</a>).</p>
+<div class="journey">
+<ol class="jsteps" id="jsteps">
+<li><button type="button" data-at="40">Write</button></li>
+<li><button type="button" data-at="200">Address</button></li>
+<li><button type="button" data-at="262">Handshake</button></li>
+<li><button type="button" data-at="540">Wrap</button></li>
+<li><button type="button" data-at="590">Hops</button></li>
+<li><button type="button" data-at="1000">Deliver</button></li>
+</ol>
+<p class="jcap" id="jcap">You write &ldquo;hi, it&#39;s me&rdquo; to a friend. All your app knows is their npub.</p>
+<div class="jstage">
+<svg id="jsvg" viewBox="-12 0 384 392" role="img" aria-labelledby="jsvg-t">
+<title id="jsvg-t">A small FIPS mesh: you, your friend, and four nodes between you, joined in a tree under one root. The picture follows the slider.</title>
+<g stroke="#9a9a9a" stroke-width="2">
+<line x1="180" y1="40" x2="95" y2="125"/><line x1="180" y1="40" x2="265" y2="125"/>
+<line x1="95" y1="125" x2="45" y2="215"/><line x1="95" y1="125" x2="145" y2="215"/>
+<line x1="265" y1="125" x2="215" y2="215"/><line x1="265" y1="125" x2="315" y2="215"/>
+</g>
+<line id="jhl" x1="45" y1="215" x2="95" y2="125" stroke="#0645ad" stroke-width="5" stroke-linecap="round" opacity="0"/>
+<g id="jrings" fill="none" stroke="#b26b00" stroke-width="2" stroke-dasharray="3 3">
+<circle id="jcB" cx="95" cy="125" r="21" opacity="0"/><circle id="jcR" cx="180" cy="40" r="21" opacity="0"/><circle id="jcC" cx="265" cy="125" r="21" opacity="0"/>
+</g>
+<g font-family="system-ui, sans-serif" font-size="12" text-anchor="middle">
+<circle cx="180" cy="40" r="15" fill="#fff" stroke="#111" stroke-width="2"/><text x="180" y="44">R</text><text x="214" y="30" font-size="10" fill="#555">root</text>
+<circle cx="95" cy="125" r="15" fill="#fff" stroke="#111" stroke-width="2"/><text x="95" y="129">B</text>
+<circle cx="265" cy="125" r="15" fill="#fff" stroke="#111" stroke-width="2"/><text x="265" y="129">C</text>
+<circle cx="145" cy="215" r="15" fill="#fff" stroke="#111" stroke-width="2"/><text x="145" y="219">E</text>
+<circle cx="215" cy="215" r="15" fill="#fff" stroke="#111" stroke-width="2"/><text x="215" y="219">F</text>
+<circle cx="45" cy="215" r="15" fill="#111"/><text x="45" y="245" font-weight="600">You</text>
+<circle cx="315" cy="215" r="15" fill="#111"/><text x="315" y="245" font-weight="600">Friend</text>
+</g>
+<g id="jtags" font-family="system-ui, sans-serif" font-size="10" text-anchor="middle">
+<g id="jtB" opacity="0"><rect x="56" y="84" width="78" height="16" rx="8"/><text x="95" y="96"></text></g>
+<g id="jtE" opacity="0"><rect x="106" y="174" width="78" height="16" rx="8"/><text x="145" y="186"></text></g>
+<g id="jtR" opacity="0"><rect x="96" y="6" width="78" height="16" rx="8"/><text x="135" y="18"></text></g>
+<g id="jtC" opacity="0"><rect x="226" y="84" width="78" height="16" rx="8"/><text x="265" y="96"></text></g>
+<g id="jtF" opacity="0"><rect x="176" y="174" width="78" height="16" rx="8"/><text x="215" y="186"></text></g>
+<g id="jtD" opacity="0"><rect x="276" y="174" width="78" height="16" rx="8"/><text x="315" y="186"></text></g>
+</g>
+<g id="jkA" opacity="0" stroke="#b26b00" stroke-width="2.5" fill="none" stroke-linecap="round"><circle cx="-2" cy="215" r="5"/><path d="M3 215h12m-4 0v5m-4-5v4"/></g>
+<g id="jkD" opacity="0" stroke="#b26b00" stroke-width="2.5" fill="none" stroke-linecap="round"><circle cx="338" cy="215" r="5"/><path d="M343 215h12m-4 0v5m-4-5v4"/></g>
+<g id="jhs" opacity="0"><circle r="7" fill="#b26b00" stroke="#fff" stroke-width="2"/><text id="jhsT" x="11" y="-9" text-anchor="start" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#7a4a00" stroke="#fff" stroke-width="3" paint-order="stroke">msg 1</text></g>
+<g id="jbA" opacity="0"><rect x="4" y="254" width="104" height="26" rx="13" fill="#0645ad"/><text x="56" y="271" font-family="system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#fff">hi, it&#39;s me</text></g>
+<g id="jbD" opacity="0"><rect x="252" y="254" width="104" height="26" rx="13" fill="#e6e6e6"/><text x="304" y="271" font-family="system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#111">hi, it&#39;s me</text></g>
+<g id="jder" font-family="ui-monospace, Menlo, monospace" font-size="11.5" text-anchor="middle" fill="#111">
+<text id="jd0" x="180" y="306" opacity="0">npub193xd67jtpnhz9p…cnz4ysvr282t</text>
+<text id="jd1" x="180" y="324" opacity="0" font-family="system-ui, sans-serif" fill="#555">&#8595; SHA-256, keep the first 16 bytes</text>
+<text id="jd2" x="180" y="342" opacity="0">node_addr 6802cebba142a5d7d8cf0c546344e4ed</text>
+<text id="jd3" x="180" y="360" opacity="0" font-family="system-ui, sans-serif" fill="#555">&#8595; fd + the first 15 of those bytes</text>
+<text id="jd4" x="180" y="378" opacity="0" font-weight="600">fd68:2ce:bba1:42a5:d7d8:cf0c:5463:44e4</text>
+</g>
+<g id="jpkt" opacity="0" transform="translate(45 215)">
+<rect x="-10" y="-7" width="20" height="14" rx="2" fill="#fff" stroke="#111" stroke-width="1.2"/><path d="M-6 -2h12M-6 2h8" stroke="#111" stroke-width="1.2"/>
+<rect id="jps" x="-13" y="-10" width="26" height="20" rx="4" fill="#b26b00" fill-opacity="0" stroke="#b26b00" stroke-width="2.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+<rect id="jpo" x="-18" y="-15" width="36" height="30" rx="7" fill="none" stroke="#0645ad" stroke-width="3.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+</g>
+</svg>
+</div>
+<div class="jread" id="jread"><div id="jr0">To: npub193xd67jtpnhz9p…cnz4ysvr282t</div><div id="jr1">From: your app</div><div id="jr2">Layers: none yet</div></div>
+<label class="jlabel" for="jslider">Drag to move the message (arrow keys work too)</label>
+<input type="range" id="jslider" min="0" max="1000" step="1" value="0" aria-valuetext="Step 1 of 6, write">
+</div>
+<noscript><p class="small">The slider needs JavaScript. Section 2 below explains the same steps in words.</p></noscript>
+</section>
 
 <h2 id="what">1. What FIPS is, and why</h2>
 
@@ -425,5 +508,6 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 </ul>
 <p class="small">Credits: FIPS is created by Johnathan Corgan and contributors. All diagrams on this page are from the FIPS project's design docs, © 2026 Johnathan Corgan, used under the <a href="diagrams/LICENSE.txt">MIT licence</a>. The explanations and the "Build on FIPS" guide are by BTCforPlebs, written against FIPS v0.5.2. Mistakes here are ours, not upstream's.</p>
 
+<script src="journey.js"></script>
 </body>
 </html>
