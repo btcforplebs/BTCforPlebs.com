@@ -301,13 +301,18 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 </tr>
 <tr>
 <td>iPhone, iPad, Mac with FIPS Node</td>
-<td>Local bridge on <code>127.0.0.1:4240</code>: status, resolve, listen</td>
+<td>Local bridge on <code>127.0.0.1:4240</code>: status, resolve, listen, and on iPhone and iPad <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/docs/BRIDGE_CONTRACT.md?plain=1#L178-L202"><code>stream</code></a></td>
 <td><strong>Works</strong></td>
 </tr>
 <tr>
 <td>iPhone, iPad with FIPS Node</td>
-<td>FIPS Node handing your app a native flow</td>
-<td><strong>Not yet</strong> (being built now)</td>
+<td>The <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/rust/src/stream.rs#L1-L21">stream bridge</a>: FIPS Node gives your app a one-use local port that reaches <code>npub:port</code> over the mesh</td>
+<td><strong>Works</strong> on a real iPhone (iPhone 12 mini run); in FIPS Node, not upstream</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>An app links the FIPS library and runs the node in its own process (<a href="https://github.com/jmcorgan/fips/blob/b3f89101f18eb8beeb3b25706df83231d5b9df72/README.md?plain=1#L214-L240">platform table</a>)</td>
+<td><strong>Supported upstream</strong>; there&#39;s no packaged upstream Android app yet</td>
 </tr>
 <tr>
 <td>A node inside your own iPhone app</td>
