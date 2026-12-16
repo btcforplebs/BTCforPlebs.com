@@ -17,6 +17,13 @@ table { border-collapse: collapse; margin: .75rem 0; display: block; overflow-x:
 figure { margin: 1.25rem 0; } figure img { display: block; width: 100%; height: auto; background: #0d1117; border-radius: 6px; }
 figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 @media (max-width: 520px) { body { font-size: 16px; } h1 { font-size: 1.45rem; } .lead { font-size: 1.05rem; } }
+/* Run your own node: panels stack without JS; own-node.js turns them into tabs */
+.npanel h4 { margin: 1.2rem 0 .3rem; font-size: 1rem; }
+.ntablist { display: flex; flex-wrap: wrap; gap: .3rem; margin: .75rem 0 0; }
+.ntablist button { font: inherit; font-size: .9rem; padding: .35rem .7rem; border: 1px solid #111; border-radius: 999px; background: #fff; color: #111; cursor: pointer; }
+.ntablist button[aria-selected="true"] { background: #111; color: #fff; }
+.ntabs.js .npanel h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ntabs.js .npanel[hidden] { display: none; }
 /* Slider picture: one message across the mesh */
 .journey { min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: flex; flex-direction: column; padding: .5rem 0 .25rem; scroll-margin-top: 0; }
 .journey p { margin: .3rem 0; }
@@ -42,7 +49,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 
 <p>FIPS stands for <strong>Free Internetworking Peering System</strong>. It is an open-source project by Johnathan Corgan, MIT licensed: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a>. This page is a plain-language guide based on the project&#39;s own <a href="https://github.com/jmcorgan/fips/tree/master/docs/design">design docs</a>, and the diagrams are theirs. FIPS is still under active development, and its protocol and APIs are not stable yet. Everything here follows release v0.5.2, with changes on the main branch (what will become v0.6.0) noted where they matter. Doc links point at <a href="https://github.com/jmcorgan/fips/tree/b3f89101f18eb8beeb3b25706df83231d5b9df72/docs">one fixed commit</a>, so they don&#39;t move. Thanks to Johnathan Corgan for reviewing this page.</p>
 <p class="small" style="overflow-wrap:anywhere"><strong>Read this page over FIPS.</strong> This page is also served by a FIPS node, on port 4881. From any node on the mesh: <a href="http://npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/">npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/</a>. If your device uses our FIPS DNS: <a href="http://btcforplebs.fips:4881/fips/">btcforplebs.fips:4881/fips/</a>. Only this page is served there; links to the rest of the site need the normal internet.</p>
-<nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#build">4. Build on FIPS</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#own-node">Run your own node</a> <a href="#build">4. Build on FIPS</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
 
 <section id="journey" aria-labelledby="journey-h">
 <h2 id="journey-h">Follow one message across the mesh</h2>
@@ -216,6 +223,109 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <li><a href="https://github.com/jmcorgan/fips/blob/master/docs/how-to/set-up-bluetooth-peer.md">Set up a Bluetooth peer</a></li>
 </ul>
 <p>Once it runs, <code>fipsctl show peers</code> lists the nodes you&#39;re linked to, and <code>ping6 npub1….fips</code> checks you can reach another node.</p>
+<h3 id="own-node">Run your own node</h3>
+<p>Three starting <code>fips.yaml</code> files for the upstream daemon, one per kind of network. Pick the one that matches where the machine sits. The file goes in <code>/etc/fips/fips.yaml</code> on Linux or <code>/usr/local/etc/fips/fips.yaml</code> on macOS. Each was loaded and validated by the FIPS config loader itself, on release v0.5.2 and on the main branch (<a href="https://github.com/jmcorgan/fips/blob/63bdafe6383fbb05bd7f065483ac04083e2b84c3/docs/reference/configuration.md">configuration reference</a>, <a href="https://github.com/jmcorgan/fips/blob/63bdafe6383fbb05bd7f065483ac04083e2b84c3/docs/tutorials/advertise-your-node.md">advertise your node</a>).</p>
+<p>Names like <code>vps.example.com</code>, <code>203.0.113.10</code> and <code>npub1REPLACE_…</code> are placeholders: put in your own. <strong>No key goes in this file.</strong> With <code>persistent: true</code> the node makes its key on first start and keeps it in <code>fips.key</code> beside the file; to use a key you already have, put it alone in <code>fips.key</code> (mode 0600) before the first start. From v0.6.0 a key written into <code>fips.yaml</code> is refused.</p>
+<div class="ntabs" id="ntabs">
+<section class="npanel" id="node-nat" aria-labelledby="node-nat-h">
+<h4 id="node-nat-h">Phone or laptop behind NAT</h4>
+<pre><code># Phone or laptop behind NAT: dials out only, nobody can dial in.
+# Your node key goes in fips.key beside this file, never in here.
+node:
+  identity:
+    persistent: true
+
+tun:
+  enabled: true
+  name: fips0
+  mtu: 1280
+
+dns:
+  enabled: true
+
+transports:
+  udp:
+    outbound_only: true   # no listening port; replies come back through NAT
+
+peers:
+  - npub: "npub1REPLACE_WITH_YOUR_VPS_NODE_NPUB"
+    alias: "my-vps"
+    addresses:
+      - transport: udp
+        addr: "vps.example.com:2121"
+    connect_policy: auto_connect</code></pre>
+<p><strong>Change</strong> the peer&#39;s <code>npub</code> and <code>addr</code> to a node you can reach, such as your own VPS node. <strong>NAT allows</strong> your node to dial out and get replies, so it links to any node with a reachable address, but nobody can dial in: two nodes like this can&#39;t link to each other directly, though they still reach each other across the mesh. The daemon runs on laptops; on a phone the node runs inside an app (see Apps below).</p>
+</section>
+<section class="npanel" id="node-home" aria-labelledby="node-home-h">
+<h4 id="node-home-h">Home node with a forwarded UDP port</h4>
+<pre><code># Home node: your router forwards UDP port 2121 to this machine.
+# Your node key goes in fips.key beside this file, never in here.
+node:
+  identity:
+    persistent: true
+  rendezvous:
+    nostr:
+      enabled: true
+      advertise: true     # publish where to reach this node
+
+tun:
+  enabled: true
+  name: fips0
+  mtu: 1280
+
+dns:
+  enabled: true
+
+transports:
+  udp:
+    bind_addr: "0.0.0.0:2121"   # same port the router forwards
+    advertise_on_nostr: true
+    public: true          # STUN finds your public IP; the port is 2121
+
+peers:
+  - npub: "npub1REPLACE_WITH_YOUR_VPS_NODE_NPUB"
+    alias: "my-vps"
+    addresses:
+      - transport: udp
+        addr: "vps.example.com:2121"
+    connect_policy: auto_connect</code></pre>
+<p><strong>Change</strong> the peer&#39;s <code>npub</code> and <code>addr</code>, and on your router forward UDP port 2121 to this machine. If you forward another port, use that number in <code>bind_addr</code> too: the advert carries your public IP (found by STUN) with the bind port, so the outside and inside ports must match. <strong>NAT allows</strong> other nodes to dial in on the forwarded port once they find your advert. Without the forward, this node acts like the first tab.</p>
+</section>
+<section class="npanel" id="node-vps" aria-labelledby="node-vps-h">
+<h4 id="node-vps-h">Public VPS node</h4>
+<pre><code># Public VPS node: a public IP, so any node can dial in.
+# Your node key goes in fips.key beside this file, never in here.
+node:
+  identity:
+    persistent: true
+  rendezvous:
+    nostr:
+      enabled: true
+      advertise: true
+
+tun:
+  enabled: true
+  name: fips0
+  mtu: 1280
+
+dns:
+  enabled: true
+
+transports:
+  udp:
+    bind_addr: "0.0.0.0:2121"
+    advertise_on_nostr: true
+    public: true
+    external_addr: "203.0.113.10"        # your VPS's public IP
+  tcp:
+    bind_addr: "0.0.0.0:8443"            # for nodes on networks that block UDP
+    advertise_on_nostr: true
+    external_addr: "203.0.113.10:8443"   # required for TCP adverts
+
+# No peers list needed: other nodes dial in to this one.</code></pre>
+<p><strong>Change</strong> both <code>external_addr</code> lines to your VPS&#39;s public IP, and open UDP 2121 and TCP 8443 in its firewall. <strong>NAT allows</strong> everything here: the VPS has a public IP (a cloud&#39;s one-to-one NAT is covered by <code>external_addr</code>), so any node can dial in, and nodes on networks that block UDP can still link over TCP.</p>
+</section>
+</div>
 <h3>Apps</h3>
 <ul>
 <li><strong>FIPS Node</strong> for iPhone, iPad and Mac puts your device on the mesh, so apps on it can reach <code>.fips</code> names. It&#39;s in beta testing, and its code is public: <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a>.</li>
@@ -561,5 +671,6 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <p class="small">Credits: FIPS is created by Johnathan Corgan and contributors. All diagrams on this page are from the FIPS project's design docs, © 2026 Johnathan Corgan, used under the <a href="diagrams/LICENSE.txt">MIT licence</a>. The explanations and the "Build on FIPS" guide are by BTCforPlebs, written against FIPS v0.5.2 and updated after review by Johnathan Corgan. Mistakes here are ours, not upstream's.</p>
 
 <script src="journey.js"></script>
+<script src="own-node.js"></script>
 </body>
 </html>
