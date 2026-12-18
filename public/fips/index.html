@@ -38,20 +38,17 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 .jlabel { display: block; margin-top: .4rem; font-size: .85rem; color: #444; }
 #jslider { display: block; width: 100%; height: 44px; margin: 0; accent-color: #0645ad; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .journey * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
-.beta { margin: 0 0 .75rem; padding: .6rem .8rem; border: 2px solid #111; border-radius: 6px; background: #fffbe6; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.beta a { font-weight: 700; }
 @media (max-width: 520px) { .jcap { min-height: 7.25em; font-size: .9rem; } .jread { font-size: .72rem; } }
 </style>
 </head>
 <body>
-<p class="beta" role="note">FIPS Node is in public beta: <a href="https://testflight.apple.com/join/9tkbwKw8">join on TestFlight</a> (iPhone, iPad, Mac)</p>
 <p><a href="/">BTCforPlebs</a></p>
 <h1>FIPS: an encrypted mesh network where each node is named by its own key</h1>
 <p class="lead">FIPS is a network layer, like IP: it gives every device on the mesh (a node) an address and carries encrypted packets between any two nodes, with no central server. Every node has its own key, and that key&#39;s npub names the node. The usual layers (TCP, ports, DNS, firewalls) run on top of it unchanged. This page explains what it is, how it works, how to use it today, and how to build on it.</p>
 <p><strong>We recommend a separate key for each node, not your Nostr account key.</strong> A FIPS node key is an ordinary Nostr-style key pair, and FIPS can import one you already have, but reusing your account key would put its secret on the device and tie your Nostr account to everything that node does on the mesh.</p>
 
 <p>FIPS stands for <strong>Free Internetworking Peering System</strong>. It is an open-source project by Johnathan Corgan, MIT licensed: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a>. This page is a plain-language guide based on the project&#39;s own <a href="https://github.com/jmcorgan/fips/tree/master/docs/design">design docs</a>, and the diagrams are theirs. FIPS is still under active development, and its protocol and APIs are not stable yet. Everything here follows release v0.5.2, with changes on the main branch (what will become v0.6.0) noted where they matter. Doc links point at <a href="https://github.com/jmcorgan/fips/tree/b3f89101f18eb8beeb3b25706df83231d5b9df72/docs">one fixed commit</a>, so they don&#39;t move. Thanks to Johnathan Corgan for reviewing this page.</p>
-<p class="small" style="overflow-wrap:anywhere"><strong>Read this page over FIPS.</strong> This page is also served by a FIPS node, on port 4881. From any node on the mesh: <a href="http://npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/">npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/</a>. Only this page is served there; links to the rest of the site need the normal internet.</p>
+<p class="small" style="overflow-wrap:anywhere"><strong>Read this page over FIPS.</strong> This page is also served by a FIPS node, on port 4881. From any node on the mesh: <a href="http://npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/">npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/</a>. If your device uses our FIPS DNS: <a href="http://btcforplebs.fips:4881/fips/">btcforplebs.fips:4881/fips/</a>. Only this page is served there; links to the rest of the site need the normal internet.</p>
 <nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#own-node">Run your own node</a> <a href="#build">4. Build on FIPS</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
 
 <section id="journey" aria-labelledby="journey-h">
@@ -331,7 +328,7 @@ transports:
 </div>
 <h3>Apps</h3>
 <ul>
-<li><strong><a href="https://testflight.apple.com/join/9tkbwKw8">FIPS Node</a></strong> for iPhone, iPad and Mac puts your device on the mesh, so its apps can reach other devices on the mesh. It&#39;s in public beta on <a href="https://testflight.apple.com/join/9tkbwKw8">TestFlight</a>, and its code is public: <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a>.</li>
+<li><strong>FIPS Node</strong> for iPhone, iPad and Mac puts your device on the mesh, so apps on it can reach <code>.fips</code> names. It&#39;s in beta testing, and its code is public: <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a>.</li>
 <li><strong>Nostr Vault</strong> uses the FIPS mesh to link your own devices and copy your notes and photos between them directly. See <a href="https://nostrvault.app/docs/mesh/">The mesh</a> in the Nostr Vault docs.</li>
 <li><strong>Android</strong>: an app can link the FIPS library and run the node in its own process (<a href="https://github.com/jmcorgan/fips/blob/b3f89101f18eb8beeb3b25706df83231d5b9df72/README.md?plain=1#L214-L240">platform table</a>). There&#39;s no packaged upstream Android app yet.</li>
 </ul>
