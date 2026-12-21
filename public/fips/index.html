@@ -49,7 +49,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 
 <p>FIPS stands for <strong>Free Internetworking Peering System</strong>. It is an open-source project by Johnathan Corgan, MIT licensed: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a>. This page is a plain-language guide based on the project&#39;s own <a href="https://github.com/jmcorgan/fips/tree/master/docs/design">design docs</a>, and the diagrams are theirs. FIPS is still under active development, and its protocol and APIs are not stable yet. Everything here follows release v0.5.2, with changes on the main branch (what will become v0.6.0) noted where they matter. Doc links point at <a href="https://github.com/jmcorgan/fips/tree/b3f89101f18eb8beeb3b25706df83231d5b9df72/docs">one fixed commit</a>, so they don&#39;t move. Thanks to Johnathan Corgan for reviewing this page.</p>
 <p class="small" style="overflow-wrap:anywhere"><strong>Read this page over FIPS.</strong> This page is also served by a FIPS node, on port 4881. From any node on the mesh: <a href="http://npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/">npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/</a>. If your device uses our FIPS DNS: <a href="http://btcforplebs.fips:4881/fips/">btcforplebs.fips:4881/fips/</a>. Only this page is served there; links to the rest of the site need the normal internet.</p>
-<nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#own-node">Run your own node</a> <a href="#build">4. Build on FIPS</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#own-node">Run your own node</a> <a href="#docker-site">Docker site on the mesh</a> <a href="#build">4. Build on FIPS</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
 
 <section id="journey" aria-labelledby="journey-h">
 <h2 id="journey-h">Follow one message across the mesh</h2>
@@ -326,6 +326,45 @@ transports:
 <p><strong>Change</strong> both <code>external_addr</code> lines to your VPS&#39;s public IP, and open UDP 2121 and TCP 8443 in its firewall. <strong>NAT allows</strong> everything here: the VPS has a public IP (a cloud&#39;s one-to-one NAT is covered by <code>external_addr</code>), so any node can dial in, and nodes on networks that block UDP can still link over TCP.</p>
 </section>
 </div>
+<h3 id="docker-site">Put your Docker site on the mesh</h3>
+<p>If your node runs in Docker, a small static site can sit beside it and be reachable from any node on the mesh, and from nowhere else. Three pieces: a web container that shares the node&#39;s network namespace, a server that listens only on the node&#39;s mesh address, and one firewall drop-in that opens that one port. Port <code>8080</code> below is just an example; use any free TCP port.</p>
+<p><strong>1. Find the node&#39;s mesh address.</strong> Run <code>docker compose exec fips fipsctl show status</code> and copy the <code>ipv6_addr</code> value (it starts with <code>fd</code>). Below it&#39;s written <code>YOUR_MESH_ADDR</code>. It comes from the node&#39;s own key, which lives in <code>fips.key</code>: never use a Nostr account key here.</p>
+<p><strong>2. Add the web container</strong> to the same <code>docker-compose.yml</code> as the node. <code>network_mode</code> puts it inside the node&#39;s namespace, so it can see <code>fips0</code>. The service named <code>fips</code> is your node, or whichever service owns its namespace.</p>
+<pre><code>services:
+  fips:
+    # your node, as it is now. It must load upstream&#39;s fips.nft
+    # firewall (needs nftables in the image), with this folder mounted:
+    volumes:
+      - ./fips.d:/etc/fips/fips.d
+
+  web:
+    image: nginx:alpine              # pin a digest: nginx@sha256:&hellip;
+    network_mode: &quot;service:fips&quot;    # share the node&#39;s network
+    depends_on: [fips]
+    restart: unless-stopped
+    volumes:
+      - ./site:/usr/share/nginx/html:ro          # your files, read-only
+      - ./web.conf:/etc/nginx/conf.d/default.conf:ro</code></pre>
+<p><strong>3. Listen on the mesh address only</strong>, never <code>[::]</code>: a wildcard also answers on every other interface the namespace has. <code>web.conf</code>:</p>
+<pre><code>server {
+    listen [YOUR_MESH_ADDR]:8080;   # mesh address only, never [::]
+    server_tokens off;
+    autoindex off;
+    root /usr/share/nginx/html;
+}</code></pre>
+<p>Start it with <code>docker compose up -d web</code>. From another mesh node, <code>curl</code> it now (step 5): it should time out, because the firewall still drops the port. If it answers, your firewall isn&#39;t loaded, and everything listening on the mesh address is open to the whole mesh.</p>
+<p><strong>4. Open that one port.</strong> Upstream&#39;s <code>fips.nft</code> drops everything arriving on <code>fips0</code> except what a drop-in allows. Create <code>fips.d/web.nft</code>:</p>
+<pre><code># Let any mesh node reach the web container on 8080. Nothing else.
+tcp dport 8080 accept</code></pre>
+<p>Then reload the firewall the way your node loads it, for example:</p>
+<pre><code>docker compose exec fips nft -f /etc/fips/fips.nft
+docker compose exec fips nft list chain inet fips inbound   # shows tcp dport 8080 accept</code></pre>
+<p><strong>5. Check it from another mesh node</strong>, not from the node itself:</p>
+<pre><code>curl &quot;http://[YOUR_MESH_ADDR]:8080/&quot;</code></pre>
+<p>Keep the quotes: some shells treat the brackets as a pattern. To close the site, delete <code>fips.d/web.nft</code> and reload. If the node container is ever recreated on its own, recreate the web one too (<code>docker compose up -d --force-recreate web</code>): it stays in the old namespace and stops answering, even though Docker still shows it running. Upstream&#39;s <a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/tutorials/host-a-service.md">host a service</a> and <a href="https://github.com/jmcorgan/fips/blob/v0.5.2/docs/how-to/enable-mesh-firewall.md">mesh firewall</a> guides cover the same steps without Docker.</p>
+<h4 id="docker-site-drawbacks">Drawbacks</h4>
+<p><strong>Don&#39;t publish your home IP.</strong> A node that advertises from a home connection exposes that address, so home devices should never advertise. If you want a site other people can reach, run the node on a VPS, about $5/month, and keep home devices client-only.</p>
+<p>Also, the drop-in above lets <em>every</em> node on the mesh in; to allow only certain nodes, put their mesh addresses in the rule (<code>ip6 saddr fd&hellip;/128 tcp dport 8080 accept</code>).</p>
 <h3>Apps</h3>
 <ul>
 <li><strong>FIPS Node</strong> for iPhone, iPad and Mac puts your device on the mesh, so apps on it can reach <code>.fips</code> names. It&#39;s in beta testing, and its code is public: <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a>.</li>
