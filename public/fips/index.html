@@ -690,6 +690,7 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <li>Sharing FIPS Node between iOS apps is answered for now; an approved key per app is next (question 6 below).</li>
 <li>One firewall file per app is a convention we recommend; the node doesn&#39;t enforce it.</li>
 </ul>
+<p><strong>Nostr Vault is moving onto FIPS Node (not there yet).</strong> On iPhone and Mac, some things already run through the node: hosting your site from the Mac, and sign-in on iPhone. The app still starts its own built-in mesh when Mesh is on, and the web app has no mesh at all. The direction is one node per device, with the apps as its clients.</p>
 <p><strong>An idea we&#39;re exploring, not built: Nostr lookup &times; media servers.</strong> A Nostr event that shares a file already carries the file&#39;s hash and a list of media servers that hold it. So a client could take that hash and pull the file straight over the mesh, piece by piece, from any of those servers&#39; nodes. The hash is the address, and the server list is only a hint: any mesh node holding the file will do, including your own. The gap: events carry only the hash of the whole file, so checking each piece as it arrives would need a per-piece manifest, and none exists yet.</p>
 <h3 id="questions">Considerations and open questions</h3>
 <p>We first wrote these as open questions. Johnathan Corgan reviewed them, and most turn out to be answered by one idea: FIPS is a network layer like IP, and ports, service discovery, streams and permissions live above it, as on any network. Here is where each stands now.</p>
