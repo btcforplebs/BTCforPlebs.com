@@ -68,10 +68,14 @@ p { margin: 0 0 12px; }
 .section-note { margin: 4px 0 0; color: var(--mute); font-size: 15px; }
 .items { list-style: none; margin: 0; padding: 0; }
 .items > li { padding: 14px 0; border-bottom: 1px solid var(--line); }
-.items > li > h3 { margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.items > li > h3, .items > li > h4 { margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.items > li > h4 { font-size: 18px; line-height: 1.25; }
 .items > li > p { margin: 0 0 6px; }
 .items > li > ul { margin: 0; padding-left: 20px; }
 .items > li > ul li { margin: 2px 0; }
+
+/* a titled group inside a section */
+.group { font-size: 20px; margin: 28px 0 0; }
 
 /* status: dot + word */
 .st { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; color: var(--mute); }
