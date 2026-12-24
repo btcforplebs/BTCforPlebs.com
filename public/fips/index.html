@@ -49,7 +49,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 
 <p>FIPS stands for <strong>Free Internetworking Peering System</strong>. It is an open-source project by Johnathan Corgan, MIT licensed: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a>. This page is a plain-language guide based on the project&#39;s own <a href="https://github.com/jmcorgan/fips/tree/v0.6.0/docs/design">design docs</a>, and the diagrams are theirs. FIPS is still under active development, and its protocol and APIs are not stable yet. Everything here follows <a href="https://github.com/jmcorgan/fips/releases/tag/v0.6.0">release v0.6.0</a> (December 2026), and doc links point at that release, so they don&#39;t move. The numbers we measured ourselves come from older builds and say which one; we haven&#39;t run those tests again on v0.6.0. Thanks to Johnathan Corgan for reviewing this page.</p>
 <p class="small" style="overflow-wrap:anywhere"><strong>Read this page over FIPS.</strong> This page is also served by a FIPS node, on port 4881. From any node on the mesh: <a href="http://npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/">npub1690jjwlmcpj0up5qtacx05sxl86ec5d6tflpyhjxr25hqenl7pls9keeq0.fips:4881/fips/</a>. If your device uses our FIPS DNS: <a href="http://btcforplebs.fips:4881/fips/">btcforplebs.fips:4881/fips/</a>. Only this page is served there; links to the rest of the site need the normal internet.</p>
-<nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#own-node">Run your own node</a> <a href="#docker-site">Docker site on the mesh</a> <a href="#build">4. Build on FIPS</a> <a href="#no-vpn-setup">No VPN setup in your app</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#journey">Follow one message</a> <a href="#what">1. What FIPS is</a> <a href="#how">2. How it works</a> <a href="#use">3. Use it today</a> <a href="#own-node">Run your own node</a> <a href="#docker-site">Docker site on the mesh</a> <a href="#build">4. Build on FIPS</a> <a href="#no-vpn-setup">No VPN setup in your app</a> <a href="#node-features">What FIPS Node gives your app</a> <a href="#where">Where we are</a> <a href="#questions">Questions</a> <a href="#more">Read more</a></nav>
 
 <section id="journey" aria-labelledby="journey-h">
 <h2 id="journey-h">Follow one message across the mesh</h2>
@@ -175,7 +175,7 @@ figcaption { font-size: .9rem; color: #444; margin-top: .35rem; }
 <p>Both layers use the <a href="https://noiseprotocol.org/">Noise protocol framework</a>, the same family WireGuard uses. Both apply even between direct neighbors, so nothing breaks when the path between two people changes.</p>
 <h3>fd00 addresses and .fips names</h3>
 <p>Most programs today speak IP, not npubs. So FIPS gives every node an IPv6 address worked out from its key: <code>fd</code> followed by the start of a hash of the node&#39;s public key (its 32 key bytes, not the <code>npub1…</code> text). And it gives every node a name: <code>npub1….fips</code>. Look up that name and FIPS hands back the <code>fd…</code> address (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-ipv6-adapter.md#dns-as-entry-point">IPv6 adapter</a>).</p>
-<p>That means ordinary programs work over FIPS unchanged: a web browser, SSH, a file transfer or a video call. Point them at <code>npub1….fips</code> and the traffic goes over the mesh, encrypted, through a virtual network interface: <code>fips0</code> on Linux, the kernel&#39;s own name on macOS and FreeBSD (<code>utunN</code>, <code>tunN</code>), and an adapter called FIPS on Windows. This page says <code>fips0</code> for short. Programs written for FIPS can skip IP and talk to a node&#39;s npub directly (section 4).</p>
+<p>That means ordinary programs work over FIPS unchanged: a web browser, SSH, a file transfer or a video call. Point them at <code>npub1….fips</code> and the traffic goes over the mesh, encrypted, through a virtual network interface: <code>fips0</code> on Linux, the kernel&#39;s own name on macOS and FreeBSD (<code>utunN</code>, <code>tunN</code>), and an adapter called FIPS on Windows. This page says <code>fips0</code> for short. Programs written for FIPS can skip IP and talk to a node&#39;s npub directly (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md">upstream&#39;s reference</a>).</p>
 <figure><img src="diagrams/fips-identity-derivation.svg" alt="Diagram of how one node key gives the node&#39;s npub, the routing hash and the fd IPv6 address" loading="lazy"><figcaption>One node key pair gives all three: the node&#39;s npub, the hash used for routing, and the fd IPv6 address. Diagram: FIPS project.</figcaption></figure>
 
 <figure><img src="diagrams/fips-native-api-stack-comparison.svg" alt="Diagram comparing an ordinary program going through fips0 with a FIPS-aware program talking to a node&#39;s npub directly" loading="lazy"><figcaption>Two ways into the same mesh: ordinary programs through fips0 (left), FIPS-aware programs by node npub (right). Diagram: FIPS project.</figcaption></figure>
@@ -381,37 +381,54 @@ docker compose exec fips nft list chain inet fips inbound   # shows tcp dport 80
 <p>Also, the drop-in above lets <em>every</em> node on the mesh in; to allow only certain nodes, put their mesh addresses in the rule (<code>ip6 saddr fd&hellip;/128 tcp dport 8080 accept</code>).</p>
 <h3>Apps</h3>
 <ul>
-<li><strong>FIPS Node</strong> for iPhone, iPad and Mac puts your device on the mesh, so apps on it can reach <code>.fips</code> names. It&#39;s in beta testing, and its code is public: <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a>. Building an app? <a href="#no-vpn-setup">You need no VPN setup of your own</a>.</li>
+<li><strong>FIPS Node</strong> for iPhone, iPad and Mac puts your device on the mesh, so apps on it can reach <code>.fips</code> names. It&#39;s in beta testing: <a href="https://testflight.apple.com/join/9tkbwKw8">get it on TestFlight</a>. Its code is public: <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a>. Building an app? <a href="#no-vpn-setup">You need no VPN setup of your own</a>.</li>
 <li><strong>Nostr Vault</strong> uses the FIPS mesh to link your own devices and copy your notes and photos between them directly. See <a href="https://nostrvault.app/docs/mesh/">The mesh</a> in the Nostr Vault docs.</li>
-<li><strong>Android</strong>: upstream FIPS comes as a library that runs inside an app, not as an app you install (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/README.md?plain=1#L234-L262">platform table</a>). A separate project, <a href="https://github.com/Origami74/fips-android">FIPS for Android</a>, runs one node on the phone, with no VPN by default, and shares it with other apps. Its code is public, but there&#39;s no release to install: you build it yourself. We haven&#39;t tested it. <a href="#novpn-android-shared">Using it from your app</a>.</li>
+<li><strong>Android</strong>: upstream FIPS has no Android app to install. A separate project, <a href="https://github.com/Origami74/fips-android">FIPS for Android</a>, runs one node on the phone, with no VPN by default, and shares it with other apps. Its code is public, but there&#39;s no release to install: you build it yourself. We haven&#39;t tested it. <a href="#novpn-android-shared">Using it from your app</a>.</li>
 </ul>
 <h3>See it work</h3>
 <p>Two demos on this site show FIPS in action: <a href="/fips-audio/">a file that survives a broken network</a> and a <a href="/fips-mesh-sim/">mesh simulator</a> you can watch route around failures.</p>
 <h2 id="build">4. Build on FIPS</h2>
+<p><strong>Get FIPS Node:</strong> <a href="https://testflight.apple.com/join/9tkbwKw8">join the beta on TestFlight</a> (iPhone, iPad and Mac). It&#39;s the one VPN app your users need, and the one your app talks to.</p>
+<p>Status labels in this section: <strong>Works</strong> means you can build on it today. <strong>Not yet</strong> means it&#39;s being built or only planned.</p>
 
+<span id="novpn-android-own"></span><span id="novpn-iphone-own"></span><span id="build-in-app"></span>
 <h3 id="no-vpn-setup">No VPN setup in your app</h3>
 <p><strong>Your app doesn&#39;t need its own VPN setup to use FIPS.</strong> On iPhone, iPad and Mac, the one VPN profile belongs to <strong>FIPS Node</strong>. The user installs FIPS Node and approves that VPN once, there. FIPS Node then carries mesh traffic for every app on the device, so your app opens ordinary sockets to mesh addresses. You add no VPN profile, no tunnel extension and no Network Extension entitlement.</p>
 <p>The VPN here is only how the system hands mesh traffic to the node. It routes mesh addresses (<code>fd…</code>), not the user&#39;s normal internet traffic.</p>
-<h4 id="which-way">Which way is right for my app?</h4>
-<p>Start with the first column unless you have a reason not to.</p>
+<p><strong>Why not put a node inside your app?</strong> Every app that did would run one more node on the same device, with its own key, battery use and data use. You&#39;d also have to follow every upstream change yourself; with FIPS Node, your app gets them when FIPS Node updates.</p>
+
+<h4 id="node-features">What your app gets from FIPS Node</h4>
+<p>All of these work in the current public TestFlight build, on iPhone, iPad and Mac unless it says otherwise. Each one links to its steps.</p>
+<ul>
+<li><a href="#step-status"><code>status</code></a>: is the node running, and what are its npub, mesh address and direct links?</li>
+<li><a href="#step-subscribe"><code>subscribe</code></a>: get that status sent to you when it changes, so you don&#39;t have to keep asking.</li>
+<li><a href="#step-resolve"><code>resolve</code></a>: turn a node&#39;s npub into an address that ordinary sockets and <code>URLSession</code> can use.</li>
+<li><a href="#step-stream"><code>stream</code></a> (iPhone and iPad): a connection to <code>npub:port</code> that can&#39;t leave the mesh.</li>
+<li><a href="#step-listen"><code>listen</code></a>: serve on a port that other nodes can reach.</li>
+<li><a href="#step-caller">A caller you can check</a>: a caller&#39;s mesh address comes from its node key and can&#39;t be forged.</li>
+<li><a href="#step-mesh"><code>mesh</code></a>: the full list of the node&#39;s direct links, for a screen that shows them.</li>
+<li><a href="#step-trust">Ask to let a device in</a>: a link that asks the user to allow one of their other devices.</li>
+<li><a href="#step-hello"><code>hello</code></a>: proof of which node is answering your app.</li>
+</ul>
+
+<h4 id="which-way">What it looks like on each platform</h4>
 <table>
 <thead>
-<tr><th></th><th>Connect through FIPS Node</th><th>A node inside your app</th><th>A shared node on Android</th></tr>
+<tr><th></th><th>iPhone, iPad, Mac: FIPS Node</th><th>Android: a shared node</th></tr>
 </thead>
 <tbody>
-<tr><td>Who approves a VPN</td><td>The user, once, in FIPS Node. Never in your app</td><td>Nobody. There is no VPN</td><td>With fips2go: the user, once, in that app. With FIPS for Android: nobody, the user gives your app a permission instead</td></tr>
-<tr><td>What the user installs</td><td>Your app and FIPS Node</td><td>Only your app</td><td>Your app and a node app</td></tr>
-<tr><td>Who runs the node</td><td>FIPS Node: one node for the whole device</td><td>Your app: one more node for each app that does this</td><td>The node app</td></tr>
-<tr><td>Who holds the mesh key</td><td>FIPS Node</td><td>Your app. It must be the node&#39;s own key, never the user&#39;s nsec</td><td>The node app</td></tr>
-<tr><td>Who gets on the mesh</td><td>Every app on the device</td><td>Only your app</td><td>The apps the user picks</td></tr>
-<tr><td>In the background</td><td>The node keeps running. Your own sockets still stop when iOS suspends your app</td><td>iPhone: the node stops when iOS suspends your app. Android: you need a foreground service to keep it running</td><td>The node app keeps the node running. Your app follows Android&#39;s normal background rules</td></tr>
-<tr><td>Platforms</td><td>iPhone, iPad, Mac</td><td>Android; iPhone only as a prototype</td><td>Android</td></tr>
-<tr><td>Status</td><td><strong>Works</strong> (FIPS Node is in beta testing)</td><td>Android: <strong>supported upstream</strong>, as a library. iPhone: <strong>Experimental</strong>, iOS Simulator only</td><td>Ordinary sockets through a node app&#39;s VPN: <strong>Works</strong>, with a third-party app. Direct sharing with no VPN, through FIPS for Android: <strong>code is public, build it yourself</strong></td></tr>
+<tr><td>Who approves a VPN</td><td>The user, once, in FIPS Node. Never in your app</td><td>With fips2go: the user, once, in that app. With FIPS for Android: nobody, the user gives your app a permission instead</td></tr>
+<tr><td>What the user installs</td><td>Your app and FIPS Node</td><td>Your app and a node app</td></tr>
+<tr><td>Who runs the node</td><td>FIPS Node: one node for the whole device</td><td>The node app</td></tr>
+<tr><td>Who holds the mesh key</td><td>FIPS Node</td><td>The node app</td></tr>
+<tr><td>Who gets on the mesh</td><td>Every app on the device</td><td>The apps the user picks</td></tr>
+<tr><td>In the background</td><td>The node keeps running. Your own sockets still stop when iOS suspends your app</td><td>The node app keeps the node running. Your app follows Android&#39;s normal background rules</td></tr>
+<tr><td>Status</td><td><strong>Works</strong> (FIPS Node is in beta testing)</td><td>Ordinary sockets through a node app&#39;s VPN: <strong>Works</strong>, with a third-party app. Direct sharing with no VPN, through FIPS for Android: <strong>code is public, build it yourself</strong></td></tr>
 </tbody></table>
 <p>On Linux, or on a Mac that runs the upstream daemon, the daemon creates the <code>fips0</code> interface, so your app has no VPN to set up there either. See <a href="#build-daemon">the upstream daemon</a>.</p>
 
 <h4 id="novpn-iphone">iPhone and iPad, through FIPS Node (Works)</h4>
-<p>FIPS Node answers small JSON questions on <code>127.0.0.1:4240</code> over UDP. That&#39;s the <strong>bridge</strong>. You need four of its questions: <code>status</code>, <code>resolve</code>, <code>stream</code> and <code>listen</code>. The full list is in <a href="#build-bridge">the bridge section</a> and the <a href="https://github.com/btcforplebs/fips-apple/blob/25d164cb2cd2caaac5760b362140e150582fca44/docs/BRIDGE_CONTRACT.md?plain=1">bridge contract</a>.</p>
+<p>FIPS Node answers small JSON questions on <code>127.0.0.1:4240</code> over UDP. That&#39;s the <strong>bridge</strong>. Most apps need only <code>status</code>, <code>stream</code> or <code>resolve</code>, and <code>listen</code>. The full list is in <a href="#build-bridge">the bridge section</a>. The <a href="https://github.com/btcforplebs/fips-apple/blob/25d164cb2cd2caaac5760b362140e150582fca44/docs/BRIDGE_CONTRACT.md?plain=1">bridge contract</a> on GitHub is older than the TestFlight build, so where the two differ, follow this page.</p>
 <ol>
 <li><strong>Set up permissions.</strong> You need no entitlement. Two <code>Info.plist</code> points:
 <ul>
@@ -431,12 +448,12 @@ docker compose exec fips nft list chain inet fips inbound   # shows tcp dport 80
 &lt;/dict&gt;
 </code></pre>
 </li>
-<li><strong>Check that FIPS Node is running.</strong> Send <code>status</code>:
+<li id="step-status"><strong>Check that FIPS Node is running.</strong> Send <code>status</code>:
 <pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;status&quot;,&quot;app&quot;:&quot;My App&quot;}
-{&quot;v&quot;:1,&quot;op&quot;:&quot;status&quot;,&quot;ok&quot;:&quot;status&quot;,&quot;running&quot;:true,&quot;npub&quot;:&quot;npub1…&quot;,&quot;address&quot;:&quot;fd62:…:d19e&quot;,&quot;mtu&quot;:1280,&quot;uptime_s&quot;:93,&quot;peers_total&quot;:1,&quot;peers&quot;:[…]}
+{&quot;v&quot;:1,&quot;op&quot;:&quot;status&quot;,&quot;ok&quot;:&quot;status&quot;,&quot;running&quot;:true,&quot;npub&quot;:&quot;npub1…&quot;,&quot;address&quot;:&quot;fd62:…:d19e&quot;,&quot;mtu&quot;:1280,&quot;uptime_s&quot;:93,&quot;run_id&quot;:&quot;&lt;16 hex&gt;&quot;,&quot;peers_total&quot;:1,&quot;peers&quot;:[…]}
 </code></pre>
 
-<code>npub</code> and <code>address</code> are the node&#39;s own, not the user&#39;s Nostr account. This Swift helper asks any bridge question:
+<code>npub</code> and <code>address</code> are the node&#39;s own, not the user&#39;s Nostr account. <code>run_id</code> changes each time the node restarts. This Swift helper asks any bridge question:
 <pre><code class="language-swift">import Foundation
 import Darwin
 
@@ -493,13 +510,13 @@ func meshAddress(of npub: String) -&gt; String? {
 }
 </code></pre>
 </li>
-<li><strong>Handle a missing FIPS Node.</strong> There are two cases, and neither is a crash:
+<li id="step-missing"><strong>Handle a missing FIPS Node.</strong> There are two cases, and neither is a crash:
 <ul>
 <li><strong>No reply within 1 second:</strong> FIPS Node isn&#39;t installed, or its switch is off. Your app can&#39;t tell which.</li>
 <li><strong><code>"running":false</code>:</strong> it&#39;s on, but the node is still starting. Ask again in a few seconds.</li>
 </ul>
-Show one plain line, such as &quot;Turn on FIPS Node to use the mesh&quot;, and use your normal internet path if you have one. Don&#39;t quietly send something over the internet that the user expected to stay on the mesh. Ask again when your app comes to the front.</li>
-<li><strong>Connect out with <code>stream</code>.</strong> FIPS Node opens the mesh connection and gives your app a one-use local port, so the traffic can&#39;t leave by another route:
+Show one plain line, such as &quot;Turn on FIPS Node to use the mesh&quot;, and link to <a href="https://testflight.apple.com/join/9tkbwKw8">the TestFlight page</a> for people who don&#39;t have it, and use your normal internet path if you have one. Don&#39;t quietly send something over the internet that the user expected to stay on the mesh. Ask again when your app comes to the front.</li>
+<li id="step-stream"><strong>Connect out with <code>stream</code>.</strong> FIPS Node opens the mesh connection and gives your app a one-use local port, so the traffic can&#39;t leave by another route:
 <pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;stream&quot;,&quot;npub&quot;:&quot;npub1…&quot;,&quot;port&quot;:5900,&quot;app&quot;:&quot;My App&quot;}
 {&quot;v&quot;:1,&quot;op&quot;:&quot;stream&quot;,&quot;ok&quot;:&quot;stream&quot;,&quot;npub&quot;:&quot;npub1…&quot;,&quot;port&quot;:5900,&quot;local&quot;:41234,&quot;token&quot;:&quot;&lt;32 hex&gt;&quot;,&quot;proof&quot;:&quot;&lt;32 hex&gt;&quot;}
 </code></pre>
@@ -536,8 +553,8 @@ func openStream(npub: String, port: UInt16) async throws -&gt; NWConnection {
 enum MeshError: Error { case noNode, refused(String), notTheNode }
 </code></pre>
 
-Up to 8 streams can be open or waiting at once, shared by every app. For a library that needs a normal address, such as <code>URLSession</code>, use the <code>resolve</code> way shown for the Mac below. It works on iPhone too.</li>
-<li><strong>Serve with <code>listen</code>.</strong> FIPS Node blocks new connections from strangers until an app asks for a port:
+Up to 8 streams can be open or waiting at once, shared by every app. A stream to the device&#39;s own node npub reaches another app on the same device that listens on that port, even in airplane mode. For a library that needs a normal address, such as <code>URLSession</code>, use <a href="#step-resolve">the <code>resolve</code> way</a> shown for the Mac below. It works on iPhone too.</li>
+<li id="step-listen"><strong>Serve with <code>listen</code>.</strong> FIPS Node blocks new connections from strangers until an app asks for a port:
 <pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;listen&quot;,&quot;port&quot;:8080,&quot;app&quot;:&quot;My App&quot;}
 {&quot;v&quot;:1,&quot;op&quot;:&quot;listen&quot;,&quot;ok&quot;:&quot;listening&quot;,&quot;port&quot;:8080}
 </code></pre>
@@ -635,17 +652,106 @@ server.start()
 </code></pre>
 
 If <code>listen</code> fails, read <code>error</code>: <code>addr_in_use</code> means another app has the port, <code>permission_denied</code> means the port isn&#39;t allowed, <code>out_of_memory</code> means too many ports are open (8 per app, 32 per node), and <code>not_connected</code> means the node isn&#39;t running.</li>
-<li><strong>Listen again after a restart.</strong> When FIPS Node restarts, open connections end. Some versions reopen your port for you and some don&#39;t (<a href="https://github.com/btcforplebs/fips-apple/blob/25d164cb2cd2caaac5760b362140e150582fca44/docs/BRIDGE_CONTRACT.md?plain=1#L151-L153">contract</a>), so don&#39;t depend on it. Send <code>listen</code> again when <code>uptime_s</code> goes down, and every few minutes while you serve. Asking for a port you already hold is harmless. The class above does this every 30 seconds. Send <code>unlisten</code> when you stop.</li>
-<li><strong>Check who is calling, every time.</strong> <code>listen</code> opens the port to <strong>any</strong> node on the mesh. The caller&#39;s address is worked out from its node key, so you can turn each npub you trust into an address with <code>resolve</code> and compare, as the class does. That tells you which <strong>device</strong> is calling, and every app on that device shares the address. If you need to know which <strong>person</strong> it is, add your own sign-in on top.</li>
+<li id="step-restart"><strong>Keep listening while you serve.</strong> When FIPS Node restarts (<code>run_id</code> changes), open connections end. It opens your port again by itself, but only if you asked for it recently: in the last 10 minutes on iPhone and iPad, or the last 24 hours on a Mac. So send <code>listen</code> again every few minutes while you serve. Asking for a port you already hold is harmless. The class above does this every 30 seconds. Send <code>unlisten</code> when you stop.</li>
+<li id="step-caller"><strong>Check who is calling, every time.</strong> <code>listen</code> opens the port to <strong>any</strong> node on the mesh. The caller&#39;s address is worked out from its node key, so you can turn each npub you trust into an address with <code>resolve</code> and compare, as the class does. That tells you which <strong>device</strong> is calling, and every app on that device shares the address. If you need to know which <strong>person</strong> it is, add your own sign-in on top.</li>
 <li><strong>Plan for the background.</strong> FIPS Node keeps running, but iOS suspends your app soon after it leaves the screen, and then your server stops answering. An iPhone app can serve while it&#39;s open. For something that must always answer, serve from a Mac or a Linux machine.</li>
 </ol>
+
+<h4 id="novpn-more">More you can ask FIPS Node (Works on iPhone, iPad and Mac)</h4>
+<ul>
+<li id="step-subscribe"><strong>Get status changes with <code>subscribe</code>.</strong> Send it from the UDP socket you want the updates on:
+<pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;subscribe&quot;,&quot;app&quot;:&quot;My App&quot;}
+{&quot;v&quot;:1,&quot;op&quot;:&quot;subscribe&quot;,&quot;ok&quot;:&quot;subscribed&quot;,&quot;run_id&quot;:&quot;&lt;16 hex&gt;&quot;,&quot;ttl_s&quot;:60,&quot;heartbeat_s&quot;:15}
+</code></pre>
+
+The current status follows at once, then a new one each time it changes, and at least every 15 seconds. Each looks like a <code>status</code> reply with <code>&quot;push&quot;:true</code> added. A subscription lasts 60 seconds, so renew it every 20. If you hear nothing for about 35 seconds, FIPS Node is off or gone. Up to 16 sockets can subscribe at once, shared by every app; past that you get <code>out_of_memory</code>, so go back to asking <code>status</code>. Send <code>unsubscribe</code> when you&#39;re done. This class does all of it except the <code>out_of_memory</code> case:
+<pre><code class="language-swift">import Foundation
+import Network
+
+/// FIPS Node&#39;s status, sent to your app when it changes.
+final class NodeWatch: @unchecked Sendable {     // everything runs on `queue`
+    private let queue = DispatchQueue(label: &quot;node-watch&quot;)
+    private let onStatus: ([String: Any]?) -&gt; Void   // nil = FIPS Node is off or gone
+    private var link: NWConnection?
+    private var timer: DispatchSourceTimer?
+    private var lastHeard = Date()
+
+    init(onStatus: @escaping ([String: Any]?) -&gt; Void) { self.onStatus = onStatus }
+
+    func start() {
+        queue.async { [self] in
+            guard timer == nil else { return }
+            lastHeard = Date()
+            let t = DispatchSource.makeTimerSource(queue: queue)
+            t.schedule(deadline: .now(), repeating: 20)      // a subscription lasts 60 s
+            t.setEventHandler { [weak self] in self?.renew() }
+            t.resume()
+            timer = t
+        }
+    }
+
+    func stop() {
+        queue.async { [self] in
+            timer?.cancel(); timer = nil
+            link?.send(content: Data(#&quot;{&quot;v&quot;:1,&quot;op&quot;:&quot;unsubscribe&quot;,&quot;app&quot;:&quot;My App&quot;}&quot;#.utf8),
+                       completion: .contentProcessed { [link] _ in link?.cancel() })
+            link = nil
+        }
+    }
+
+    private func renew() {
+        if Date().timeIntervalSince(lastHeard) &gt; 35 {        // two missed heartbeats
+            onStatus(nil)
+            link?.cancel(); link = nil                       // try again on a fresh socket
+        }
+        if link == nil {
+            let c = NWConnection(host: &quot;127.0.0.1&quot;, port: 4240, using: .udp)
+            c.start(queue: queue)
+            link = c
+            read(c)
+        }
+        link?.send(content: Data(#&quot;{&quot;v&quot;:1,&quot;op&quot;:&quot;subscribe&quot;,&quot;app&quot;:&quot;My App&quot;}&quot;#.utf8),
+                   completion: .contentProcessed { _ in })
+    }
+
+    private func read(_ c: NWConnection) {
+        c.receiveMessage { [weak self] data, _, _, error in
+            guard let self, c === self.link, error == nil else { return }
+            if let data, let m = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                self.lastHeard = Date()
+                if m[&quot;op&quot;] as? String == &quot;status&quot; { self.onStatus(m) }
+            }
+            self.read(c)
+        }
+    }
+}
+</code></pre>
+</li>
+<li id="step-mesh"><strong>List the node&#39;s links with <code>mesh</code>.</strong> <code>status</code> cuts its peer list to fit one reply; <code>mesh</code> gives it in pages:
+<pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;mesh&quot;,&quot;page&quot;:0,&quot;app&quot;:&quot;My App&quot;}
+{&quot;v&quot;:1,&quot;op&quot;:&quot;mesh&quot;,&quot;ok&quot;:&quot;mesh&quot;,&quot;running&quot;:true,&quot;npub&quot;:&quot;npub1…&quot;,&quot;address&quot;:&quot;fd…&quot;,&quot;peers_total&quot;:40,&quot;page&quot;:0,&quot;next_page&quot;:1,&quot;peers&quot;:[…]}
+</code></pre>
+
+While <code>next_page</code> is there, ask for that page. Pages go from 0 to 7. These are the node&#39;s direct links, not everyone it can reach.</li>
+<li id="step-trust"><strong>Ask the user to let a device in.</strong> A device on the user&#39;s list can open new connections to this one, on any port something here serves. Your app can&#39;t add one through the bridge. Open this link instead, with <code>UIApplication.shared.open</code> or, on a Mac, <code>NSWorkspace.shared.open</code>:
+<pre><code class="language-text">fipsnode://trust?npub=&lt;the other device&#39;s node npub&gt;&amp;name=iPad&amp;from=My%20App
+</code></pre>
+
+FIPS Node opens and asks the user to allow it. Nothing is added without that tap, and FIPS Node tells your app nothing afterwards. To serve one port to other people, use <a href="#step-listen"><code>listen</code></a> instead.</li>
+<li id="step-hello"><strong>Check which node is answering with <code>hello</code>.</strong> When FIPS Node is off, another local app could take port 4240 and pretend. If that matters to your app, ask the node to prove its key. This question uses <code>&quot;v&quot;:2</code>, and must be sent as compact JSON, with no spaces after the colons:
+<pre><code class="language-json">{&quot;v&quot;:2,&quot;op&quot;:&quot;hello&quot;,&quot;api&quot;:1,&quot;app&quot;:&quot;&lt;any npub that isn&#39;t the node&#39;s&gt;&quot;,&quot;nc&quot;:&quot;&lt;32 random hex&gt;&quot;,&quot;name&quot;:&quot;My App&quot;}
+{&quot;v&quot;:2,&quot;op&quot;:&quot;hello&quot;,&quot;ok&quot;:&quot;hello&quot;,&quot;api&quot;:1,&quot;node&quot;:&quot;npub1…&quot;,&quot;run&quot;:&quot;&lt;16 hex&gt;&quot;,&quot;ns&quot;:&quot;&lt;32 hex&gt;&quot;,&quot;sig&quot;:&quot;&lt;128 hex&gt;&quot;}
+</code></pre>
+
+<code>sig</code> is a BIP-340 signature by the <code>node</code> key over SHA-256 of these bytes in a row: the text <code>fipsnode-bridge/1/node</code>, then <code>nc</code> (16 bytes), <code>ns</code> (16 bytes) and your <code>app</code> key (32 bytes). Make a new <code>nc</code> every time. Save the node&#39;s npub the first time, and compare it after that.</li>
+</ul>
 
 <h4 id="novpn-mac">Mac, through FIPS Node (Works)</h4>
 <p>The bridge and the Swift code are the same. Here is what differs:</p>
 <ol>
 <li><strong>Permissions.</strong> A sandboxed app needs <code>com.apple.security.network.client</code> to ask the bridge and connect out, and also <code>com.apple.security.network.server</code> to serve. In our test, the first one alone could read <code>status</code> but couldn&#39;t open a server. The <code>Info.plist</code> rule for <code>http://</code> above applies here too.</li>
 <li><strong>Check <code>status</code> and handle a missing node</strong> exactly as on iPhone, with the same helper.</li>
-<li><strong>Connect out with <code>resolve</code> and an ordinary connection.</strong> The Mac bridge doesn&#39;t offer <code>stream</code> yet and answers <code>unsupported</code>. Ask for the node&#39;s address instead:
+<li id="step-resolve"><strong>Connect out with <code>resolve</code> and an ordinary connection.</strong> The Mac bridge doesn&#39;t offer <code>stream</code> yet and answers <code>unsupported</code>. Ask for the node&#39;s address instead:
 <pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;resolve&quot;,&quot;npub&quot;:&quot;npub1…&quot;,&quot;app&quot;:&quot;My App&quot;}
 {&quot;v&quot;:1,&quot;op&quot;:&quot;resolve&quot;,&quot;ok&quot;:&quot;resolved&quot;,&quot;npub&quot;:&quot;npub1…&quot;,&quot;name&quot;:&quot;…&quot;,&quot;addr&quot;:&quot;fd17:…:44ff&quot;,&quot;registered&quot;:true}
 </code></pre>
@@ -664,106 +770,8 @@ func dial(npub: String, port: UInt16) -&gt; NWConnection? {
 
 If <code>registered</code> is <code>false</code>, the node hasn&#39;t met that key, and your first packet may find no route. Looking up the reply&#39;s <code>name</code> once fixes that, and <code>meshAddress(of:)</code> above does it for you. An ordinary connection follows the system&#39;s routes, so if it must never leave by another path, read <a href="#where">the traps we hit</a>.</li>
 <li><strong>Serve: bind first, then <code>listen</code>.</strong> The Mac checks that your server is really there (<a href="https://github.com/btcforplebs/fips-apple/blob/25d164cb2cd2caaac5760b362140e150582fca44/docs/BRIDGE_CONTRACT.md?plain=1#L163-L176">contract</a>). It must be bound to the node&#39;s mesh address from <code>status</code>. A server on every address (<code>::</code>) is refused with <code>permission_denied</code>. If your server goes away, the port closes within about 2 seconds, so bind and listen again. <code>MeshServer</code> above already works in this order.</li>
-<li><strong>Restarts, callers and the background.</strong> Listen again and check callers as on iPhone. A restart takes the mesh address away for a moment, so your server may need to bind again too. A Mac app can serve for as long as it&#39;s open and the Mac is awake.</li>
+<li><strong>Restarts, callers and the background.</strong> Keep listening and check callers as on iPhone. A restart takes the mesh address away for a moment, so your server may need to bind again. FIPS Node holds the port for your app for 60 seconds and opens it once you&#39;re bound. A Mac app can serve for as long as it&#39;s open and the Mac is awake.</li>
 </ol>
-
-<h4 id="novpn-android-own">Android, a node inside your app (Supported upstream)</h4>
-<p>Your app can run its own node with no VPN at all. The FIPS library runs in your process, and its packets stay there (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/README.md?plain=1#L237-L242">upstream README</a>). Upstream has no guide for this yet. The steps below use <code>fips-host</code>, an MIT-licensed helper crate from the <a href="https://github.com/Origami74/fips-android/blob/c95e824e43d402674753845767c0686b1f47027a/README.md?plain=1">fips-android</a> project that adds the TCP part. It isn&#39;t a published package, so pin a commit and expect changes.</p>
-<ol>
-<li><strong>Add the crates</strong> to your app&#39;s Rust library, and build it with <code>cargo-ndk</code>. Keep both <code>fips</code> lines on the same source, or their types won&#39;t match:
-<pre><code class="language-toml">[dependencies]
-fips = { package = &quot;fips-mesh&quot;, git = &quot;https://github.com/jmcorgan/fips.git&quot;, branch = &quot;feat/usb-transport&quot;, default-features = false }
-fips-host = { git = &quot;https://github.com/Origami74/fips-android&quot;, rev = &quot;c95e824&quot; }
-tokio = { version = &quot;1&quot;, features = [&quot;full&quot;] }
-</code></pre>
-</li>
-<li><strong>Add the permissions.</strong> <code>INTERNET</code> is needed. If the node must keep running in the background, add <code>FOREGROUND_SERVICE</code>, a foreground service with its own notification, and (from Android 14) the permission for its service type. Don&#39;t declare a <code>VpnService</code>.</li>
-<li><strong>Make a key for the node on first run</strong> with <code>fips::Identity::generate()</code>. Keep it in your app&#39;s no-backup storage. Never use the user&#39;s nsec.</li>
-<li><strong>Start the node, and connect out:</strong>
-<pre><code class="language-rust">use std::{io, path::Path, sync::Arc};
-
-use fips_host::netstack::{Config as StackConfig, Netstack};
-use fips_host::node::{prepare, Hooks, NodeHost};
-use fips_host::tun::{Bridge, NoHooks};
-use fips_host::LocalIdentity;
-use tokio::runtime::Handle;
-
-struct Wire(Bridge);
-
-impl Hooks for Wire {
-    fn attach(&amp;self, node: &amp;mut fips::Node) {
-        let mss = node.effective_ipv6_mtu().saturating_sub(60);
-        let (to_node, from_node) = node.enable_app_owned_tun(); // packets stay in your app
-        self.0.install(to_node, from_node, mss);
-    }
-}
-
-pub struct MeshNode {
-    pub me: LocalIdentity,
-    pub stack: Netstack,
-    host: NodeHost,
-}
-
-impl MeshNode {
-    /// `nsec` is the node&#39;s OWN key, made on first run and kept in your app&#39;s
-    /// private storage. Never pass the user&#39;s Nostr key.
-    pub fn start(
-        nsec: &amp;str,
-        mut config: fips::Config, // your transports and peers
-        dir: &amp;Path,               // your app&#39;s private folder
-        rt: &amp;Handle,
-    ) -&gt; Result&lt;Self, Box&lt;dyn std::error::Error&gt;&gt; {
-        prepare(&amp;mut config, &amp;dir.join(&quot;control.sock&quot;)); // no system TUN, so no VPN
-        let node = fips::Node::with_identity(fips::Identity::from_secret_str(nsec)?, config)?;
-        let me = LocalIdentity::of_node(&amp;node);
-
-        let bridge = Bridge::new(NoHooks);
-        let out = bridge.clone();
-        let stack = Netstack::start(
-            StackConfig::new(me.addr()),
-            Box::new(move |packet| { out.to_mesh(packet); }),
-            rt,
-        );
-        bridge.set_netstack(stack.clone());
-
-        let mut host = NodeHost::new(Arc::new(Wire(bridge)));
-        host.set_node(node);
-        host.start(rt)?;
-        Ok(Self { me, stack, host })
-    }
-
-    /// Connect out: a TCP stream to a port on another node.
-    pub async fn dial(&amp;self, npub: &amp;str, port: u16) -&gt; io::Result&lt;fips_host::netstack::TcpStream&gt; {
-        fips_host::connect(&amp;self.stack, &amp;self.me, npub, port).await
-    }
-
-    pub fn stop(&amp;mut self) {
-        self.host.stop();
-    }
-}
-</code></pre>
-
-Your <code>config</code> needs at least one transport (such as UDP) and a peer to join the mesh through. Wait until the node has linked to that peer before you dial.</li>
-<li><strong>Serve, and check the caller:</strong>
-<pre><code class="language-rust">/// Serve: accept, check the caller, then talk.
-pub async fn serve(node: &amp;MeshNode, port: u16, allowed: &amp;[LocalIdentity]) -&gt; io::Result&lt;()&gt; {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let listener = node.stack.bind(&amp;node.me, port)?;
-    loop {
-        let (mut stream, caller) = listener.accept().await?;
-        if !allowed.iter().any(|a| a.addr() == *caller.ip()) { continue; } // dropped = refused
-        tokio::spawn(async move {
-            let mut buf = [0u8; 4096];
-            if let Ok(n) = stream.read(&amp;mut buf).await { let _ = stream.write_all(&amp;buf[..n]).await; }
-        });
-    }
-}
-</code></pre>
-
-No other app needs to be asked for a port, because the node is yours. Any node on the mesh can still call it, so keep the check.</li>
-<li><strong>After a restart, start over.</strong> If Android ends your process, the node goes with it. Load the same key, start again, and serve again.</li>
-</ol>
-<p><strong>What it costs.</strong> Every app that does this runs another node, with its own key, address, battery use and data use. Only your app gets on the mesh, and the user&#39;s contacts see a different node for each app.</p>
 
 <h4 id="novpn-android-shared">Android, through a shared node (VPN route works; no-VPN route is build it yourself)</h4>
 <ol>
@@ -779,249 +787,89 @@ No other app needs to be asked for a port, because the node is yours. Any node o
 The project also offers a VPN, off by default, for apps that don&#39;t know FIPS. It can&#39;t be installed beside Myco for now, because both define the same permission.</li>
 </ol>
 
-<h4 id="novpn-iphone-own">iPhone, a node inside your app (Experimental, Simulator only)</h4>
-<p>This would need no VPN and no FIPS Node, but there are no steps to follow today. It depends on an engine patch that isn&#39;t upstream, and it has run only on the iOS Simulator and a Mac, never on an iPhone. The app would run its own node and hold that node&#39;s key (never the user&#39;s nsec), only that app would be on the mesh, and the node would stop when iOS suspends the app. Use FIPS Node for anything you plan to ship. <a href="#build-in-app">More on the prototype</a>.</p>
-
 <h4 id="novpn-mistakes">Common mistakes</h4>
 <ul>
 <li><strong>Adding your own VPN profile or tunnel extension</strong> when you only need to be a client. It asks the user for a second VPN, and iOS runs only one of these at a time, so yours would turn FIPS Node off.</li>
 <li><strong>Asking for the Network Extension entitlement.</strong> A client of FIPS Node doesn&#39;t use it.</li>
 <li><strong>Treating <code>listen</code> as protection.</strong> It opens your port to the whole mesh. Your code decides who gets in.</li>
 <li><strong>Trusting the bridge&#39;s <code>app</code> name.</strong> Any app on the device can send any name.</li>
-<li><strong>Listening once and forgetting it.</strong> Repeat it while you serve, and after every restart.</li>
+<li><strong>Listening once and forgetting it.</strong> Repeat it every few minutes while you serve.</li>
 <li><strong>Sending <code>listen</code> before the server is bound,</strong> or binding to <code>::</code>, on a Mac. Both are refused.</li>
 <li><strong>Testing a Mac server with an unsigned build.</strong> The macOS firewall can block it without a word: <code>listen</code> succeeds and callers time out. Look in System Settings, Network, Firewall.</li>
+<li><strong>Running a node inside your app as well.</strong> The user then has two nodes on one device, and people see two different npubs for it.</li>
 <li><strong>Calling the bridge on the main thread.</strong> With no FIPS Node, each question waits a full second.</li>
 <li><strong>Using the user&#39;s nsec as a node key.</strong> A node always gets its own key.</li>
 </ul>
-<p class="small"><strong>What we tested.</strong> On a Mac with FIPS Node: <code>status</code>, <code>resolve</code>, a connection out to another node, <code>listen</code>, and both permission rules. The server&#39;s caller check and restart handling ran on one machine, not across the mesh. The <code>stream</code> code compiles for iPhone and passed against a stand-in for the bridge, but this sample hasn&#39;t run on an iPhone. The Rust code builds and ran on a Mac: two nodes on one machine linked over UDP, one dialed the other and got its message echoed back, and a caller not on the list got nothing. For Android it passes a compile check (arm64), but it hasn&#39;t run on a phone.</p>
+<p class="small"><strong>What we tested.</strong> On a Mac with the current public build of FIPS Node: <code>status</code>, <code>resolve</code>, <code>subscribe</code> with the class above, <code>mesh</code>, and <code>hello</code> with its signature checked. On a Mac with an earlier build: a connection out to another node, <code>listen</code>, and both permission rules. The server&#39;s caller check and restart handling ran on one machine, not across the mesh. The Swift code compiles for iPhone, but hasn&#39;t run on one; the <code>stream</code> code passed against a stand-in for the bridge. We read the code for the <code>fipsnode://trust</code> link and for streams to the device&#39;s own node, but didn&#39;t run them for this page.</p>
 <h3>What this part covers</h3>
-<p>This part is for developers who want their own app to talk over FIPS. Most apps don&#39;t need anything special: run the daemon (or FIPS Node) and use ordinary TCP or UDP to an <code>fd…</code> address or a <code>.fips</code> name. This section covers the <strong>native API</strong>, which lets a program talk to a node&#39;s npub directly, without IP.</p>
-<p>Think of the native API as &quot;UDP addressed by npub&quot;: a thin extra on the side, not a new layer. The native API is <strong>experimental</strong> upstream, built on today&#39;s v1 protocol with no stability promise. It&#39;s off by default, and its Rust surface and line protocol may change in any release (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md">native API reference</a>).</p>
-<p>Status labels: <strong>Works</strong> means you can build on it today. <strong>Experimental</strong> means it runs, but only in a prototype or test setup. <strong>Not yet</strong> means it&#39;s being built or only planned.</p>
+<p>The rest of this section holds on every platform. Your app doesn&#39;t need a FIPS library: with FIPS Node or the daemon running, use ordinary TCP or UDP to an <code>fd…</code> address or a <code>.fips</code> name.</p>
 <h3>Linking is not permission</h3>
 <p>The peer list (<code>peers.allow</code>) decides only which nodes may form a direct link with yours, that is, become your neighbors. It grants nothing, and leaving a node off it protects nothing: any node anywhere in the mesh can reach your <code>fips0</code> address through your other neighbors, the way any computer on the internet can reach yours through your ISP (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/diagnose-reachability.md?plain=1#L206-L210">the peer list only governs links</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/security.md?plain=1#L508-L516">fips0 is reachable from any mesh node</a>). Think of the mesh as one big shared LAN.</p>
-<p>What FIPS adds is identity: every packet on <code>fips0</code> carries a source address your node rebuilt from the sender&#39;s authenticated key, so it can&#39;t be forged (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-security.md?plain=1#L17-L48">identity is not authorization</a>). Permission is decided where it always is. For services on <code>fips0</code> that&#39;s the firewall: FIPS ships a default-deny mesh firewall (on by default on OpenWrt, opt-in on other Linux) where you add one small rule per service and can name exactly which nodes may use it (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/enable-mesh-firewall.md?plain=1#L114-L172">per-port and per-node rules</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/tutorials/host-a-service.md?plain=1#L424-L454">the two controls side by side</a>). For native API services, your program checks the caller itself (below).</p>
-<h3>An address is a node&#39;s npub and a port</h3>
-<p>A native address is a node&#39;s public key plus a port, written <code>npub1...:4242</code>. Nothing else names an end: no IP address and no DNS name. Turning a node npub into a key is plain bech32 decoding, done locally with no lookup. Your program opens a <strong>flow</strong> to a peer node&#39;s npub and port and gets back an ordinary socket descriptor, and uses normal socket calls on it.</p>
-<h3>Ports come in tiers, and apps get 1024 and up</h3>
-<table>
-<thead>
-<tr>
-<th>Ports</th>
-<th>Who uses them</th>
-<th>What your app may do</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>0-255</td>
-<td>FIPS protocol</td>
-<td>Refused</td>
-</tr>
-<tr>
-<td>256-1023</td>
-<td>FIPS standard services (256 is the IPv6 path)</td>
-<td>Refused</td>
-</tr>
-<tr>
-<td>1024-49151</td>
-<td>Apps, fixed ports</td>
-<td>Ask for one by number</td>
-</tr>
-<tr>
-<td>49152-65535</td>
-<td>Apps, temporary ports</td>
-<td>Ask for one, or ask for port 0 and get one from here</td>
-</tr>
-</tbody></table>
-<p>Ports are handed out as on any computer: first come, first served, and programs that need to find each other agree on a number by convention, the way web servers use 80. The refusal applies to <strong>both ends</strong>: you can&#39;t hold port 500, and you can&#39;t send to a peer&#39;s port 500 either. Both give <code>EADDRNOTAVAIL</code>. A port has exactly one owner on a node: one listener or one outgoing flow.</p>
-<h3>Datagrams only</h3>
-<p>Each <code>send</code> is one datagram and each <code>recv</code> is one datagram. There&#39;s <strong>no delivery confirmation, no resend, no ordering and no flow control</strong>. A datagram is carried or dropped, and no drop of real traffic is reported to your program. Other differences from TCP:</p>
-<ul>
-<li><code>connect</code> contacts nobody. It only registers the flow on your own node, so it proves nothing about the peer.</li>
-<li>A peer can&#39;t close your flow. A flow ends when <strong>you</strong> close it or the daemon stops, so your program decides when a conversation is over: one exchange per flow, or your own timeout.</li>
-<li><code>recv</code> returning 0 bytes means an empty datagram, not &quot;closed&quot;.</li>
-<li>Each datagram has a size limit, <code>max_payload()</code>. With default settings it was 1,247 bytes in our tests (on a build from before v0.6.0), which matches v0.6.0&#39;s default UDP MTU of 1,357. v0.5.2&#39;s defaults give 1,170.</li>
-</ul>
-<h3>The calling node&#39;s npub is verified, but nobody checks who may call</h3>
-<p>When a flow arrives, <code>peer_addr()</code> gives the sending node&#39;s npub. It comes from the encrypted session the node already proved, not from anything in the packet, so you can trust <strong>who the sender is</strong>.</p>
-<p>But upstream says plainly that the native API is <strong>&quot;not an authorization boundary&quot;</strong> (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md">design note</a>):</p>
-<ul>
-<li><strong>Any node on the mesh can open a flow to any port you listen on.</strong> The node checks only that something holds the port, not who&#39;s calling.</li>
-<li><strong>Any local program that can open the API socket can speak as the node.</strong> The socket is mode <code>0770</code>, group <code>fips</code>, and that is the whole of the access control (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/security.md#native-datagram-api">security reference</a>).</li>
-</ul>
-<p>So <strong>your app must check who is calling</strong>, every time.</p>
+<p>What FIPS adds is identity: every packet on <code>fips0</code> carries a source address your node rebuilt from the sender&#39;s authenticated key, so it can&#39;t be forged (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-security.md?plain=1#L17-L48">identity is not authorization</a>). Permission is decided where it always is. For services on <code>fips0</code> that&#39;s the firewall: FIPS ships a default-deny mesh firewall (on by default on OpenWrt, opt-in on other Linux) where you add one small rule per service and can name exactly which nodes may use it (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/enable-mesh-firewall.md?plain=1#L114-L172">per-port and per-node rules</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/tutorials/host-a-service.md?plain=1#L424-L454">the two controls side by side</a>). Your app can also check the caller itself, and should (below).</p>
+<h3>A service is a node&#39;s npub and a port</h3>
+<p>To reach a service you need two things: the node&#39;s npub and a port number. As a name that&#39;s <code>npub1….fips:8080</code>, and it works anywhere a host name does, with no public DNS lookup: the node works out the <code>fd…</code> address from the key. Use the name rather than a saved address where you can, because looking it up also teaches the node the key it needs to find a route.</p>
+<h3>Pick a port and stick to it</h3>
+<p>Ports are handed out as on any computer: first come, first served, and programs that need to find each other agree on a number by convention, the way web servers use 80. If yours is taken, show an error rather than moving to another one. With FIPS Node, choose from 1024 to 16383. With the daemon, any port your system lets you bind will do.</p>
+<h3>The calling node is verified, but nobody checks who may call</h3>
+<p>The source address of a mesh connection is proven, so you can trust <strong>which node</strong> is calling. But once a port is open, any node on the mesh can call it, unless a firewall rule names who may. So <strong>your app must check who is calling</strong>, every time: work out the address of each npub you let in, and compare.</p>
 <h3>Plugging in, per platform</h3>
 <table>
 <thead>
-<tr>
-<th>Platform</th>
-<th>How</th>
-<th>Status</th>
-</tr>
+<tr><th>Platform</th><th>How</th><th>Status</th></tr>
 </thead>
-<tbody><tr>
-<td>Linux</td>
-<td>Upstream <code>fips</code> daemon + Rust client</td>
-<td><strong>Works</strong></td>
-</tr>
-<tr>
-<td>macOS</td>
-<td>Upstream <code>fips</code> daemon + Rust client</td>
-<td><strong>Works</strong>, with the known limits below</td>
-</tr>
-<tr>
-<td>iPhone, iPad, Mac with FIPS Node</td>
-<td><a href="#no-vpn-setup">No VPN setup in your app</a>. Local bridge on <code>127.0.0.1:4240</code>: status, resolve, listen, and on iPhone and iPad <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/docs/BRIDGE_CONTRACT.md?plain=1#L178-L202"><code>stream</code></a></td>
-<td><strong>Works</strong></td>
-</tr>
-<tr>
-<td>iPhone, iPad with FIPS Node</td>
-<td>The <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/rust/src/stream.rs#L1-L21">stream bridge</a>: FIPS Node gives your app a one-use local port that reaches <code>npub:port</code> over the mesh</td>
-<td><strong>Works</strong> on a real iPhone (iPhone 12 mini run); in FIPS Node, not upstream</td>
-</tr>
-<tr>
-<td>Android</td>
-<td>An app links the FIPS library and runs the node in its own process (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/README.md?plain=1#L234-L262">platform table</a>). <a href="#novpn-android-own">No VPN needed: steps</a></td>
-<td><strong>Supported upstream</strong>, as a library</td>
-</tr>
-<tr>
-<td>Android, sharing one node</td>
-<td><a href="https://github.com/Origami74/fips-android">FIPS for Android</a> runs one node on the phone and shares it with other apps, with no VPN by default. <a href="#novpn-android-shared">Steps</a></td>
-<td><strong>Code is public, build it yourself</strong>; no release, and we haven&#39;t tested it</td>
-</tr>
-<tr>
-<td>A node inside your own iPhone app</td>
-<td>An engine patch we&#39;re testing. <a href="#novpn-iphone-own">What it would mean</a></td>
-<td><strong>Experimental</strong> (iOS Simulator only)</td>
-</tr>
-<tr>
-<td>Windows</td>
-<td>None</td>
-<td><strong>Not yet</strong>; upstream says it can&#39;t be done the same way (no <code>SCM_RIGHTS</code>)</td>
-</tr>
+<tbody>
+<tr><td>iPhone, iPad, Mac</td><td><a href="https://testflight.apple.com/join/9tkbwKw8">FIPS Node</a>, and <a href="#no-vpn-setup">no VPN setup in your app</a>. Local bridge on <code>127.0.0.1:4240</code>, then ordinary sockets; on iPhone and iPad also <a href="#step-stream"><code>stream</code></a></td><td><strong>Works</strong> (beta)</td></tr>
+<tr><td>Linux</td><td><a href="#build-daemon">Upstream <code>fips</code> daemon</a> and ordinary sockets</td><td><strong>Works</strong></td></tr>
+<tr><td>Mac, without FIPS Node</td><td><a href="#build-daemon">Upstream <code>fips</code> daemon</a> and ordinary sockets</td><td><strong>Works</strong>, with the known limits below</td></tr>
+<tr><td>Android, through a node app&#39;s VPN</td><td>fips2go, a third-party app, and ordinary sockets. <a href="#novpn-android-shared">Steps</a></td><td><strong>Works</strong>; not our app, and we haven&#39;t tested your case</td></tr>
+<tr><td>Android, sharing one node with no VPN</td><td><a href="https://github.com/Origami74/fips-android">FIPS for Android</a>. <a href="#novpn-android-shared">Steps</a></td><td><strong>Code is public, build it yourself</strong>; no release, and we haven&#39;t tested it</td></tr>
+<tr><td>Windows</td><td>Upstream <code>fips</code> daemon and ordinary sockets</td><td>Upstream ships a ZIP; we haven&#39;t tested it</td></tr>
 </tbody></table>
 <h3 id="build-daemon">Linux and macOS: the upstream daemon (Works)</h3>
-<p><strong>Turn it on.</strong> Add this to <code>/etc/fips/fips.yaml</code> and restart the daemon (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/use-the-native-datagram-api.md">how-to</a>):</p>
-<pre><code class="language-yaml">node:
-  native_api:
-    enabled: true
-</code></pre>
-<p>The socket is <code>/run/fips/api.sock</code> on packaged Linux and <code>/var/run/fips/api.sock</code> on macOS and FreeBSD. A daemon running as root always uses one of those. One that isn&#39;t root falls back to <code>$XDG_RUNTIME_DIR/fips/api.sock</code>, then <code>/tmp/fips-api.sock</code>. Let users pass the path in rather than building one in; the <code>*_at</code> calls take it.</p>
-<p><strong>Add the crate.</strong> The package is named <code>fips-mesh</code>. Keep the dependency named <code>fips</code> and pin a tag (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/use-the-native-datagram-api.md?plain=1#L82-L107">how-to</a>). The client blocks and needs no async runtime, but it uses <code>libc</code> and <code>secp256k1</code>, and linking the crate builds the whole daemon library:</p>
-<pre><code class="language-toml">[dependencies]
-fips = { package = &quot;fips-mesh&quot;, git = &quot;https://github.com/jmcorgan/fips&quot;, tag = &quot;v0.6.0&quot; }
-</code></pre>
-<p>The whole surface is <code>FipsAddr</code>, <code>ToFipsAddr</code>, <code>FipsStream</code> and <code>FipsListener</code> in <code>fips::native::client</code>.</p>
-<p><strong>Serve: bind and accept, checking the caller.</strong> Built from upstream&#39;s how-to, with the caller check added:</p>
-<pre><code class="language-rust">use fips::native::client::FipsListener;
-use std::time::Duration;
+<p>Run the daemon as in <a href="#use">section 3</a>, and give it <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/persistent-identity.md">a key that stays the same</a>, or its address changes at every restart. After that, your app uses ordinary sockets, with nothing to add or link. These samples are Python, but any language works the same way.</p>
+<p><strong>Serve, and check the caller:</strong></p>
+<pre><code class="language-python">import socket
 
-const ALLOWED: &amp;[&amp;str] = &amp;[&quot;npub1friend...&quot;];
+ME = &quot;npub1you...&quot;                       # your own node: sudo cat /etc/fips/fips.pub
+ALLOWED = [&quot;npub1friend...&quot;]             # the nodes you let in
+PORT = 8080
 
-fn main() -&gt; std::io::Result&lt;()&gt; {
-    let listener = FipsListener::bind(4600)?;                 // EADDRINUSE if taken
-    for arrival in listener.incoming() {
-        let Ok(flow) = arrival else { continue };             // don&#39;t let one bad arrival end the loop
-        let peer = flow.peer_addr().to_string();              // &quot;npub1...:port&quot;
-        let npub = peer.rsplit_once(&#39;:&#39;).map(|(k, _)| k).unwrap_or(&quot;&quot;);
-        if !ALLOWED.contains(&amp;npub) { continue; }             // dropping the flow refuses it
-        flow.set_read_timeout(Some(Duration::from_secs(5)))?; // a peer can&#39;t close; you must
-        let mut buf = vec![0u8; flow.max_payload()];
-        if let Ok(n) = flow.recv(&amp;mut buf) { let _ = flow.send(&amp;buf[..n]); }
-    }                                                          // flow dropped = closed
-    Ok(())
-}
+def mesh_address(npub):                  # the daemon answers .fips names
+    return socket.getaddrinfo(npub + &quot;.fips&quot;, None, socket.AF_INET6)[0][4][0]
+
+allowed = {mesh_address(npub) for npub in ALLOWED}
+
+with socket.create_server((mesh_address(ME), PORT), family=socket.AF_INET6) as server:
+    while True:
+        conn, caller = server.accept()
+        with conn:
+            if caller[0] not in allowed:
+                continue                 # closed without a reply
+            conn.settimeout(5)
+            try:
+                conn.sendall(conn.recv(4096))   # echo
+            except OSError:
+                pass
+</code></pre>
+<p>On a Mac, the daemon&#39;s npub is in <code>/usr/local/etc/fips/fips.pub</code>.</p>
+<p><strong>Connect out:</strong></p>
+<pre><code class="language-python">import socket
+
+with socket.create_connection((&quot;npub1server...fips&quot;, 8080), timeout=10) as conn:
+    conn.sendall(b&quot;hello&quot;)
+    print(conn.recv(4096))
 </code></pre>
 <ul>
-<li><code>incoming()</code> never ends, and a failed accept comes back as an error item. Writing <code>let flow = arrival?;</code> would leave the loop on the first passing error.</li>
-<li>Refusing a flow means dropping it. There&#39;s no other way. A flow you refuse, or drop after a timeout without ever sending on it, keeps its slot until the listener closes (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md?plain=1#L378-L392">reference</a>), so a long-running server that turns callers away should re-create its listener now and then.</li>
-<li><code>FipsAddr</code> has no <code>Hash</code>, so key maps on the string or on <code>addr.key().serialize()</code>.</li>
-<li>Upstream&#39;s own version is <code>crates/fips/examples/native-echo.rs</code>. Its header says it builds on Linux and FreeBSD only, but the client itself builds on macOS too.</li>
+<li><strong>Bind to the mesh address,</strong> not to <code>::</code> or <code>0.0.0.0</code>, or your server is also open to the local network and the internet (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/tutorials/host-a-service.md">host a service</a>).</li>
+<li><strong>On Linux, the FIPS firewall may block your port.</strong> If it&#39;s on, add a rule for the port, and name the nodes that may use it (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/enable-mesh-firewall.md?plain=1#L114-L172">rules</a>). If it&#39;s off, every mesh node can reach everything you serve on <code>fips0</code>.</li>
+<li><strong>When the daemon restarts,</strong> open connections end and <code>fips0</code> goes away for a moment. Retry, and bind your server again if it stops.</li>
+<li><strong>If a name doesn&#39;t resolve,</strong> the daemon isn&#39;t running or its DNS is off. Tell the user, as with a missing FIPS Node.</li>
 </ul>
-<p><strong>Dial: connect, send, wait with a deadline.</strong></p>
-<pre><code class="language-rust">use fips::native::client::FipsStream;
-use std::time::Duration;
-
-fn main() -&gt; std::io::Result&lt;()&gt; {
-    let flow = FipsStream::connect((&quot;npub1server...&quot;, 4600))?; // local only; contacts nobody
-    flow.send(b&quot;hello&quot;)?;
-    flow.set_read_timeout(Some(Duration::from_secs(5)))?;      // nothing says a peer will answer
-    let mut buf = vec![0u8; flow.max_payload()];
-    let n = flow.recv(&amp;mut buf)?;                              // WouldBlock on timeout
-    println!(&quot;{n} bytes from {}&quot;, flow.peer_addr());
-    Ok(())
-}
-</code></pre>
-<p><code>connect</code> uses a temporary local port from 49152 up. Use <code>connect_from(port, addr)</code> when the far end expects a known port, and <code>connect_at(path, port, addr)</code> or <code>FipsListener::bind_at(path, port)</code> when the socket isn&#39;t at the default path.</p>
-<p><strong>Errors.</strong> Match on <code>err.raw_os_error()</code> against <code>libc</code> constants, never on <code>err.kind()</code>, because some codes share one kind:</p>
-<table>
-<thead>
-<tr>
-<th>errno</th>
-<th>Meaning</th>
-<th>Retry?</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>EADDRINUSE</code></td>
-<td>Port already held</td>
-<td>No: pick another port</td>
-</tr>
-<tr>
-<td><code>EADDRNOTAVAIL</code></td>
-<td>Port below 1024, or no temporary port free</td>
-<td>Only the second, with backoff</td>
-</tr>
-<tr>
-<td><code>EMFILE</code></td>
-<td>Node is at its flow limit (256 by default, shared by every program, listeners included)</td>
-<td>Yes, with backoff</td>
-</tr>
-<tr>
-<td><code>EINVAL</code></td>
-<td>Bad address (bad npub, or an nsec)</td>
-<td>No</td>
-</tr>
-<tr>
-<td><code>EMSGSIZE</code></td>
-<td>Datagram bigger than <code>max_payload()</code></td>
-<td>No: send smaller</td>
-</tr>
-<tr>
-<td><code>EPIPE</code></td>
-<td>The daemon went away</td>
-<td>Redo the whole setup</td>
-</tr>
-<tr>
-<td><code>ETIMEDOUT</code></td>
-<td>Daemon didn&#39;t answer setup in 5 s</td>
-<td>Redo the whole setup</td>
-</tr>
-<tr>
-<td><code>ECONNREFUSED</code></td>
-<td>Daemon shutting down, nothing on the socket, or unknown reply</td>
-<td>Maybe</td>
-</tr>
-<tr>
-<td><code>NotFound</code> (no errno)</td>
-<td>No daemon running, or the API is off</td>
-<td>After the user turns it on</td>
-</tr>
-<tr>
-<td><code>EACCES</code></td>
-<td>Your user isn&#39;t in the <code>fips</code> group (permission denied)</td>
-<td>After the user is added</td>
-</tr>
-</tbody></table>
-<p>On macOS also expect <code>ENOBUFS</code>, which upstream&#39;s table doesn&#39;t list yet (see the limits below).</p>
-<p><strong>When the daemon restarts</strong>, every flow and listener ends and your program gets <code>EPIPE</code>. Nothing reconnects for you: run your setup again. A node whose key isn&#39;t saved comes back with a new npub, so its old address is gone.</p>
-<p><strong>See what the node holds</strong> with <code>fipsctl show native-flows</code>, and the silent drop counters with <code>fipsctl stats metrics</code> under <code>native</code>.</p>
-<p><strong>Other languages.</strong> The client speaks a JSON-lines protocol over the Unix socket and receives the flow descriptor over <code>SCM_RIGHTS</code>. It&#39;s documented in the <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md">native API reference</a>, with a how-to: <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/write-a-native-api-client.md">write a native API client</a>.</p>
-<h3 id="build-bridge">iPhone, iPad and Mac through FIPS Node (Works: status, resolve, listen; stream on iPhone and iPad)</h3>
-<p>On Apple devices the upstream native API isn&#39;t used: it&#39;s built only for Linux, FreeBSD and macOS, and FIPS Node doesn&#39;t turn it on. Instead FIPS Node runs a VPN tunnel that carries every app&#39;s traffic to mesh addresses (<code>fd…</code>), plus a small <strong>bridge</strong> your app can ask questions.</p>
+<p class="small">We ran both samples between two v0.6.0 daemons in Linux containers: a listed caller got its message echoed back, and an unlisted one was disconnected.</p>
+<h3 id="build-bridge">iPhone, iPad and Mac through FIPS Node (Works)</h3>
+<p>FIPS Node runs a VPN tunnel that carries every app&#39;s traffic to mesh addresses (<code>fd…</code>), plus a small <strong>bridge</strong> your app can ask questions. This is the reference; the steps are <a href="#novpn-iphone">above</a>.</p>
 <ul>
-<li>UDP to <code>127.0.0.1:4240</code>, one JSON object per datagram, at most 512 bytes, and every request carries <code>&quot;v&quot;:1</code>. Read replies with a 9,216-byte buffer.</li>
+<li>UDP to <code>127.0.0.1:4240</code>, one JSON object per datagram, at most 512 bytes, and every request carries <code>&quot;v&quot;:1</code> (<code>hello</code> uses 2). An unknown question gets no reply. Read replies with a 9,216-byte buffer.</li>
 <li><strong>No reply within about 1 second means FIPS Node isn&#39;t running.</strong> Fall back to your own path.</li>
 <li>Send <code>&quot;app&quot;:&quot;&lt;your app name&gt;&quot;</code> on every request. FIPS Node shows it to the user, but can&#39;t check it.</li>
 </ul>
@@ -1034,7 +882,15 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 </thead>
 <tbody><tr>
 <td><code>status</code></td>
-<td>Is the node up, its mesh npub and <code>fd…</code> address, MTU, uptime, direct peers</td>
+<td>Is the node up, its mesh npub and <code>fd…</code> address, MTU, uptime, <code>run_id</code>, direct peers</td>
+</tr>
+<tr>
+<td><a href="#step-subscribe"><code>subscribe</code> / <code>unsubscribe</code></a></td>
+<td>The same status, sent when it changes</td>
+</tr>
+<tr>
+<td><a href="#step-mesh"><code>mesh</code></a></td>
+<td>The node&#39;s direct links, in pages</td>
 </tr>
 <tr>
 <td><code>resolve</code></td>
@@ -1045,56 +901,45 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <td>Let mesh traffic in to a port your app serves</td>
 </tr>
 <tr>
-<td><a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/docs/BRIDGE_CONTRACT.md?plain=1#L178-L202"><code>stream</code></a></td>
-<td>iPhone and iPad only: a one-use <code>127.0.0.1</code> port that reaches <code>npub:port</code> over the mesh (see <a href="#where">Where we are</a>)</td>
+<td><a href="#step-stream"><code>stream</code></a></td>
+<td>iPhone and iPad only: a one-use <code>127.0.0.1</code> port that reaches <code>npub:port</code> over the mesh</td>
+</tr>
+<tr>
+<td><a href="#step-hello"><code>hello</code></a></td>
+<td>The node proves its key</td>
 </tr>
 </tbody></table>
 <pre><code class="language-json">{&quot;v&quot;:1,&quot;op&quot;:&quot;listen&quot;,&quot;port&quot;:8080,&quot;app&quot;:&quot;My App&quot;}
 {&quot;v&quot;:1,&quot;op&quot;:&quot;listen&quot;,&quot;ok&quot;:&quot;listening&quot;,&quot;port&quot;:8080}
 </code></pre>
 <p>Then your app serves on that port with ordinary TCP or UDP sockets, bound to the node&#39;s mesh address from <code>status</code> (or <code>::</code> on iPhone and iPad). A peer reaches you at <code>[fd…]:8080</code> or <code>&lt;your node npub&gt;.fips:8080</code>.</p>
-<p>Rules that differ from the upstream daemon:</p>
+<p>Rules to know:</p>
 <ul>
-<li><strong>Ports 1024-16383 only</strong>, plus port 80, which is kept for Nostr Vault. That&#39;s narrower than upstream&#39;s 1024-65535. At most 8 per app and 32 per node.</li>
-<li><strong>Listens may be cleared when the tunnel restarts.</strong> Some versions reopen them and some don&#39;t. If <code>status</code>&#39;s <code>uptime_s</code> drops, listen again.</li>
+<li><strong>Ports 1024-16383 only</strong>, plus port 80, which is kept for Nostr Vault. At most 8 per app and 32 per node.</li>
+<li><strong>A restart ends open connections.</strong> <code>run_id</code> changes. Your port opens again if you asked for it recently (<a href="#step-restart">details</a>).</li>
 <li><strong>On a Mac</strong>, your socket must already be bound to the node&#39;s mesh address before you send <code>listen</code>, and a server on every address (<code>[::]</code>) is refused.</li>
-<li><strong>On a Mac with only the <code>network.client</code> sandbox permission</strong>, <code>connect()</code> your UDP socket to <code>127.0.0.1:4240</code> before sending, or you won&#39;t receive the reply. The bridge&#39;s docs don&#39;t say this yet.</li>
-<li>The peer&#39;s identity here is <strong>its mesh address</strong>, not a node npub handed to your socket. The address is a hash of the peer&#39;s key, so you can map it back by working out the <code>fd…</code> address of each node npub you expect and comparing. Your app must still check who connects, for example with its own sign-in or allow list.</li>
+<li><strong>On a Mac with only the <code>network.client</code> sandbox permission</strong>, <code>connect()</code> your UDP socket to <code>127.0.0.1:4240</code> before sending, or you won&#39;t receive the reply.</li>
+<li>The caller&#39;s identity is <strong>its mesh address</strong>, not an npub handed to your socket. The address is a hash of the peer&#39;s key, so you can map it back by working out the <code>fd…</code> address of each node npub you expect and comparing. Your app must still check who connects, for example with its own sign-in or allow list.</li>
 </ul>
-<p><strong>Reaching <code>npub:port</code> from an iPhone app (Works, in FIPS Node only).</strong> Use the <code>stream</code> op: FIPS Node gives your app a one-use local port, guarded by a token, that it connects over the mesh to <code>npub:port</code>. The far side checks who is calling, as with any upstream service. FIPS Node doesn&#39;t hand your app a native datagram flow, so don&#39;t build against one.</p>
-<h3 id="build-in-app">A node inside your own iPhone app (Experimental)</h3>
-<p>Upstream has no way to use the native API inside an iOS app. We&#39;re testing a small engine patch (about 120 lines, not upstream, not in any shipped app) that gives an app an in-process <code>connect</code> and <code>listen</code> returning the same <code>FipsStream</code> and <code>FipsListener</code> as above. It has run on the iOS Simulator and on Mac, not yet on an iPhone. On Apple it was slightly slower than the packet path in our tests (about 0.3 ms more per round trip, and 1.5-2x the receive-side CPU), because each datagram crosses one more kernel socket. Treat it as a preview of the API shape. An app doing this would also hold the mesh key itself, and would stop serving when iOS suspends it.</p>
 <h3>Security rules for app developers</h3>
 <ol>
-<li><strong>Check the peer node&#39;s npub on every flow, before you act on any byte.</strong> <code>peer_addr()</code> is proven by the session handshake, so it&#39;s safe to compare against your allow list. The node won&#39;t do it for you. Refuse by dropping the flow.</li>
-<li><strong>Don&#39;t use the user&#39;s Nostr account key (nsec) as the mesh key.</strong> We recommend the node has its own key. FIPS Node&#39;s <code>status</code> returns the <strong>mesh</strong> key, never an account key, and the client refuses an nsec as an address. Don&#39;t store, send or sign with an account nsec over this API.</li>
-<li><strong>Treat access to the API socket like the node&#39;s private key.</strong> Anyone in the <code>fips</code> group can send as the node and listen on its ports. Don&#39;t add users to that group casually, and never hand a flow descriptor to a process you don&#39;t trust: the descriptor carries the right to send.</li>
-<li><strong>Pick a port, and handle <code>EADDRINUSE</code>.</strong> Another program may hold it. Show a clear error or let the user choose another; don&#39;t silently take a random one if peers expect a fixed number. On FIPS Node the error is <code>addr_in_use</code>.</li>
-<li><strong>No ports below 1024.</strong> They&#39;re refused for both your port and the peer&#39;s.</li>
-<li><strong>Bound every wait and end every flow yourself.</strong> A peer can&#39;t close your flow, so a loop that waits for &quot;closed&quot; holds a flow slot forever (and a refused flow holds one until the listener closes). Enough of those and every <code>connect</code> on the node fails with <code>EMFILE</code>. One peer can hold at most a quarter of the node&#39;s flows as incoming ones, so a single noisy caller can&#39;t use them all.</li>
-<li><strong>Don&#39;t rely on the FIPS Node bridge to protect you.</strong> Any app on the device can reach <code>127.0.0.1:4240</code> and claim any app name. Listen again if <code>status</code> shows your port gone, and check callers in your own code.</li>
-<li><strong>Build confirmation into your payload if you need it.</strong> Nothing below you confirms delivery.</li>
+<li><strong>Check the calling node on every connection, before you act on any byte.</strong> Its mesh address is proven, so it&#39;s safe to compare against your allow list. The node won&#39;t do it for you. Refuse by closing the connection.</li>
+<li><strong>Know what that check proves.</strong> It names the device, not the person or the app. If you need those, add your own sign-in on top.</li>
+<li><strong>Never ask for the user&#39;s nsec to use the mesh.</strong> The node has its own key. <code>status</code> returns that <strong>mesh</strong> key, never an account key, and your app doesn&#39;t need either secret.</li>
+<li><strong>Pick a port, and handle it being taken.</strong> Show a clear error or let the user choose another; don&#39;t silently take a random one if peers expect a fixed number. On FIPS Node the error is <code>addr_in_use</code>.</li>
+<li><strong>Put a time limit on every wait.</strong> A node can drop off the mesh in the middle of a connection, and nothing tells your app right away.</li>
+<li><strong>Don&#39;t rely on the FIPS Node bridge to protect you.</strong> Any app on the device can reach <code>127.0.0.1:4240</code> and claim any app name. Check callers in your own code, and use <a href="#step-hello"><code>hello</code></a> if you need to know it&#39;s the user&#39;s node.</li>
 </ol>
 <h3>Known limits and what&#39;s coming</h3>
-<p><strong>Reliable streams: TCP over <code>fips0</code>.</strong> The native API is datagrams only, and that&#39;s by design: TCP over the <code>fips0</code> interface, inside FIPS&#39;s encryption, is the intended answer for streams, not a stopgap. On Apple devices that&#39;s the FIPS Node tunnel to <code>[fd…]:port</code>. Reliable Object Delivery (ROD) is not an app streams layer: as planned, it moves one large object, like a routing table snapshot, between two neighboring nodes inside the protocol.</p>
-<p><strong>Datagrams can vanish without a word.</strong> Upstream lists six places data is lost with nothing reported: a full per-flow queue (16 datagrams by default), a listener that doesn&#39;t accept fast enough, the first datagrams sent before a session exists, a datagram over a lowered MTU, on Linux an empty datagram just before a close, and (new in v0.6.0) a datagram to a new destination dropped when the node won&#39;t open another session. In our tests, on a build from before v0.6.0:</p>
-<ul>
-<li>More than 16 new flows arriving at one listener at once lost their <strong>first</strong> datagram, even with a fast accept loop. Keep one long-lived flow per peer for chatty traffic.</li>
-<li>Under heavy load the native path lost far more than TCP over <code>fips0</code> (3.2% against 0.05% at 1 Gbit/s on Linux). <code>pending_per_flow: 64</code>, the maximum, helps.</li>
-</ul>
-<p><strong>macOS and iOS: <code>ENOBUFS</code> on send.</strong> On Apple systems a flow is a Unix datagram socket pair whose node-side receive buffer is the small 4 KB default. When the daemon falls a few datagrams behind, your <code>send</code> fails with <code>ENOBUFS</code> instead of waiting. Above about 3,000 datagrams a second we lost 39-76% that way, on a build from before v0.6.0. v0.6.0 sizes the buffer for the node-to-app direction, but still not app-to-node. A one-line fix removed every error up to 80,000 a second in our test; it isn&#39;t in v0.6.0. Until then, <strong>on macOS treat <code>ENOBUFS</code> as &quot;wait a moment and retry&quot;</strong>, which lost nothing in our test.</p>
-<p><strong>Other macOS issues we found</strong> (on an upstream build from just before v0.5.2, not re-tested on v0.6.0):</p>
-<ol>
-<li><strong><code>max_payload()</code> can promise more than macOS carries.</strong> With a transport MTU of 9000, a flow reports 8,890 bytes, but anything over 2,048 fails with <code>EMSGSIZE</code>. Default settings aren&#39;t affected; keep the default MTU on macOS.</li>
-<li><strong>An accepted flow can leak if your server dies while the peer is still sending.</strong> The flow stays open on the node, holds a slot, and the peer&#39;s flow can&#39;t reach your restarted server. Clients should open a new flow after a few timeouts.</li>
-<li><strong>An internet peer link can drop every 30 seconds</strong> when the UDP transport listens on <code>0.0.0.0</code>. Setting <code>FIPS_CONNECTED_UDP=0</code> avoided it. Not yet confirmed on other Macs.</li>
-</ol>
-<p><strong>v1 and v2 are protocol generations.</strong> In FIPS, v1 and v2 name generations of the protocol itself, the bytes nodes exchange. Today&#39;s mesh speaks v1. v2 is a redesign still being specified. An application interface for it is planned but not designed yet (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md?plain=1#L97-L111">design note</a>). There&#39;s nothing to build against or migrate from yet, so keep the native API behind one small layer of your own code.</p>
+<p><strong>Use TCP when delivery matters.</strong> TCP over the <code>fips0</code> interface, inside FIPS&#39;s encryption, is the intended answer for reliable streams, not a stopgap. On Apple devices that&#39;s the FIPS Node tunnel to <code>[fd…]:port</code>. UDP works too, but as on any network, packets can be lost without a word.</p>
+<p><strong>FIPS Node is in beta.</strong> <code>stream</code> isn&#39;t on the Mac yet, and an iPhone app can serve only while iOS keeps it running.</p>
+<p><strong>Upstream daemon on a Mac: an internet peer link can drop every 30 seconds</strong> when the UDP transport listens on <code>0.0.0.0</code>. Setting <code>FIPS_CONNECTED_UDP=0</code> avoided it. We saw this on a build from just before v0.5.2, haven&#39;t tested it again on v0.6.0, and haven&#39;t confirmed it on other Macs.</p>
+<p><strong>v1 and v2 are protocol generations.</strong> In FIPS, v1 and v2 name generations of the protocol itself, the bytes nodes exchange. Today&#39;s mesh speaks v1. v2 is a redesign still being specified. There&#39;s nothing to build against or migrate from yet, and an app that uses ordinary sockets doesn&#39;t deal with either one.</p>
 <h3 id="where">Where we are (December 2026)</h3>
 <p><strong>Host a website from Nostr Vault on your Mac (Works, Mac TestFlight beta).</strong> With FIPS Node running on your Mac, Nostr Vault can host a small website, a folder of web pages, to anyone on the mesh. You don&#39;t need a domain name or a web host: the site is served through FIPS Node at your node&#39;s own mesh address, and it stays up while Nostr Vault is open. Your account signs the site through a remote signer; the node only carries it. The steps are in Nostr Vault&#39;s guide, <a href="https://nostrvault.app/docs/mesh/host-a-site/">Host a site over the mesh</a>. For now this is Mac only.</p>
 <p><strong>Nostr Vault is moving onto FIPS Node (not there yet).</strong> On iPhone and Mac, some things already run through the node: hosting your site from the Mac, and sign-in on iPhone. The app still starts its own built-in mesh when Mesh is on, and the web app has no mesh at all. The direction is one node per device, with the apps as its clients.</p>
 <p><strong>Several apps on one node (Works, tested with a stock node in containers).</strong> In a container test we ran a small test server and a DNS resolver (Unbound) behind one stock node at the same time, each in its own container sharing the node&#39;s network. Both worked at once, each app&#39;s allow list worked on its own, and stopping one didn&#39;t drop the other. The node used about 18 MiB, and its cost didn&#39;t grow with each app. Allow lists for services on <code>fips0</code> live in the node&#39;s firewall, as files in <code>/etc/fips/fips.d/</code> on top of upstream&#39;s default-deny <code>fips.nft</code>. That folder is shared by every app on the node, so give each app its own file, or one app&#39;s install can open another app&#39;s port.</p>
-<p><strong>The iOS stream bridge (Works on a real iPhone; in FIPS Node, not upstream).</strong> iOS apps can&#39;t hand sockets to each other. So FIPS Node has a bridge op, <code>stream</code>: an app asks for a stream to <code>npub:port</code>, and FIPS Node answers with a one-use port on 127.0.0.1, a token and a proof. The app connects, sends the token first, and must get the proof back before it sends anything else. Nothing goes through the kernel&#39;s routing, so the traffic can&#39;t leave off the mesh. It ran end to end on an iPhone to a stock node, and a node that wasn&#39;t allowed was refused before any bytes were sent. FIPS Node side, in <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a> at <code>ce56656</code>: <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/rust/src/stream.rs#L1-L21">the stream port</a> and <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/docs/BRIDGE_CONTRACT.md?plain=1#L178-L202">the <code>stream</code> op</a>. The Mac bridge doesn&#39;t offer it yet.</p>
+<p><strong>The iOS stream bridge (Works on a real iPhone; in FIPS Node, not upstream).</strong> iOS apps can&#39;t hand sockets to each other. So FIPS Node has a bridge op, <a href="#step-stream"><code>stream</code></a>: an app asks for a stream to <code>npub:port</code>, and FIPS Node answers with a one-use port on 127.0.0.1, a token and a proof. The app connects, sends the token first, and must get the proof back before it sends anything else. Nothing goes through the kernel&#39;s routing, so the traffic can&#39;t leave off the mesh. It ran end to end on an iPhone to a stock node, and a node that wasn&#39;t allowed was refused before any bytes were sent. FIPS Node side, in <a href="https://github.com/btcforplebs/fips-apple/tree/ce5665634ec2171098f8c7d1e914f792d4e4e818">btcforplebs/fips-apple</a> at <code>ce56656</code>: <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/rust/src/stream.rs#L1-L21">the stream port</a> and <a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/docs/BRIDGE_CONTRACT.md?plain=1#L178-L202">the <code>stream</code> op</a>. The Mac bridge doesn&#39;t offer it yet.</p>
 <p><strong>Traps we hit</strong></p>
 <ul>
 <li>Upstream fails a dial to a bare <code>fd…</code> address with <code>ENETUNREACH</code> until a session to that node exists. Run <code>fipsctl probe &lt;npub&gt;</code> first.</li>
@@ -1113,9 +958,9 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 <p>We first wrote these as open questions. Johnathan Corgan reviewed them, and most turn out to be answered by one idea: FIPS is a network layer like IP, and ports, service discovery, streams and permissions live above it, as on any network. Here is where each stands now.</p>
 <ol>
 <li><strong>Who hands out ports?</strong> <strong>Answered.</strong> As on any computer: first come, first served, and programs that need to find each other agree on a number by convention (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-concepts.md?plain=1#L120-L128">concepts</a>). An app that listens asks for an exact port, and if that port is taken it gets an error, never a different port, because peers would then reach the wrong app.</li>
-<li><strong>How does a caller find a service?</strong> <strong>Answered.</strong> As on the internet: someone tells it the address and port, or it looks them up in something built for that (DNS, a directory, a QR code, an app&#39;s contact list). Bloom filters are routing data and can&#39;t become a service directory (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-bloom-filters.md?plain=1#L27-L38">what bloom filters answer</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md?plain=1#L97-L146">what the native API is not</a>).</li>
-<li><strong>Who may connect?</strong> <strong>Answered.</strong> The firewall and the application, as on any network. For services on <code>fips0</code>, the mesh firewall can name exactly which nodes may use each port; for native API services, the app checks <code>peer_addr()</code> on every flow (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-security.md?plain=1#L17-L48">identity is not authorization</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/enable-mesh-firewall.md?plain=1#L114-L172">firewall rules</a>).</li>
-<li><strong>Streams.</strong> <strong>Answered.</strong> TCP over <code>fips0</code> is the intended answer. ROD is a mechanism inside the protocol for moving one large object between neighbors, not an app streams layer, and v2 is a protocol generation whose app interface isn&#39;t designed yet (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md?plain=1#L31-L53">design note</a>). If an app can&#39;t use <code>fips0</code>, TCP can also run in a library inside the app, on top of native datagrams.</li>
+<li><strong>How does a caller find a service?</strong> <strong>Answered.</strong> As on the internet: someone tells it the address and port, or it looks them up in something built for that (DNS, a directory, a QR code, an app&#39;s contact list). Bloom filters are routing data and can&#39;t become a service directory (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-bloom-filters.md?plain=1#L27-L38">what bloom filters answer</a>).</li>
+<li><strong>Who may connect?</strong> <strong>Answered.</strong> The firewall and the application, as on any network. For services on <code>fips0</code>, the mesh firewall can name exactly which nodes may use each port, and the app checks the caller&#39;s mesh address on every connection (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-security.md?plain=1#L17-L48">identity is not authorization</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/enable-mesh-firewall.md?plain=1#L114-L172">firewall rules</a>).</li>
+<li><strong>Streams.</strong> <strong>Answered.</strong> TCP over <code>fips0</code> is the intended answer. ROD is a mechanism inside the protocol for moving one large object between neighbors, not an app streams layer, and v2 is a protocol generation whose app interface isn&#39;t designed yet (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md?plain=1#L31-L53">design note</a>).</li>
 <li><strong>One identity per node, or one per app?</strong> <strong>Answered.</strong> Per node, like an IP address. A separate identity per app would in effect be a separate node per app; app or person identity belongs in the app&#39;s own protocol (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md?plain=1#L128-L136">one identity per node</a>).</li>
 <li><strong>Sharing a node on iOS.</strong> <strong>Answered for now.</strong> Apps that don&#39;t know FIPS go through FIPS Node&#39;s tunnel. Our own apps use the <code>stream</code> bridge, guarded by a one-use token that keeps another local app from taking the stream, though it isn&#39;t authorization (<a href="https://github.com/btcforplebs/fips-apple/blob/ce5665634ec2171098f8c7d1e914f792d4e4e818/docs/BRIDGE_CONTRACT.md?plain=1#L178-L202">bridge contract</a>).</li>
 <li><strong>Linking to a peer opens every port?</strong> <strong>Answered.</strong> No. <code>peers.allow</code> only decides who may link directly; it grants and protects nothing. <code>fips0</code> is reachable from any mesh node, and per-service, per-node permission is the firewall&#39;s job (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/diagnose-reachability.md?plain=1#L206-L210">the peer list only governs links</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/tutorials/host-a-service.md?plain=1#L424-L454">the two controls side by side</a>). FIPS Node&#39;s trust list should be read the same way.</li>
@@ -1124,7 +969,7 @@ fn main() -&gt; std::io::Result&lt;()&gt; {
 
 <ul>
 <li>FIPS on GitHub: <a href="https://github.com/jmcorgan/fips">github.com/jmcorgan/fips</a> (MIT licence)</li>
-<li>Upstream docs: <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-concepts.md">concepts</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-architecture.md">architecture</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-mesh-operation.md">mesh operation</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-bloom-filters.md">bloom filters</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/getting-started.md">getting started</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md">native API</a></li>
+<li>Upstream docs: <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-concepts.md">concepts</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-architecture.md">architecture</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-mesh-operation.md">mesh operation</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-bloom-filters.md">bloom filters</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/getting-started.md">getting started</a></li>
 </ul>
 <p class="small">Credits: FIPS is created by Johnathan Corgan and contributors. All diagrams on this page are from the FIPS project's design docs, © 2026 Johnathan Corgan, used under the <a href="diagrams/LICENSE.txt">MIT licence</a>. The explanations and the "Build on FIPS" guide are by BTCforPlebs, written against FIPS v0.5.2, updated after review by Johnathan Corgan, and brought up to v0.6.0. Mistakes here are ours, not upstream's.</p>
 
