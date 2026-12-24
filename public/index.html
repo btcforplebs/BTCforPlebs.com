@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/site.css?v=20261224">
 </head>
 <body>
 <div class="wrap">
@@ -44,20 +44,62 @@
           <li><a href="https://github.com/btcforplebs/MyNostrSpace">Source code</a> <span class="url">github.com/btcforplebs/MyNostrSpace</span></li>
         </ul>
       </li>
+    </ul>
+
+    <h3 class="group" id="fips">FIPS mesh</h3>
+    <p class="section-note">FIPS is an encrypted network that links devices to each other. Each device has its own key, never your Nostr account key.</p>
+    <ul class="items">
       <li>
-        <h3>Sovereign mesh <span class="st" data-repos="btcforplebs/fips-dns btcforplebs/nostr-vpn btcforplebs/fips" hidden></span></h3>
-        <p>A private network where each node has its own key, never your Nostr account key. Made of three projects: FIPS DNS, nostr-vpn and FIPS.</p>
+        <h4>FIPS Node <span class="st" data-repos="btcforplebs/fips-apple" hidden></span></h4>
+        <p>Puts your iPhone, iPad or Mac on the mesh, so its apps can reach other FIPS devices.</p>
         <ul>
-          <li><a href="https://github.com/btcforplebs/fips-dns">FIPS DNS</a> <span class="url">github.com/btcforplebs/fips-dns</span></li>
-          <li><a href="https://github.com/btcforplebs/nostr-vpn">nostr-vpn</a> <span class="url">github.com/btcforplebs/nostr-vpn</span></li>
-          <li><a href="https://github.com/btcforplebs/fips">FIPS</a> <span class="url">github.com/btcforplebs/fips</span></li>
+          <li><a href="https://testflight.apple.com/join/9tkbwKw8">Join the beta on TestFlight</a> <span class="url">testflight.apple.com/join/9tkbwKw8</span> (listed there as “FIPS beta”)</li>
+          <li><a href="https://github.com/btcforplebs/fips-apple">Source code</a> <span class="url">github.com/btcforplebs/fips-apple</span></li>
+          <li><a href="/fips/">Guide</a> <span class="url">btcforplebs.com/fips</span></li>
         </ul>
       </li>
       <li>
-        <h3>Meshign <span class="st" data-repos="btcforplebs/meshign" hidden></span></h3>
+        <h4>FIPS Bridge</h4>
+        <p>Like FIPS Node, but you can also pick a DNS provider and a Tor node on the mesh; only one of the two apps can be on at a time.</p>
+        <ul>
+          <li><a href="https://testflight.apple.com/join/ddW91VwU">Join the beta on TestFlight</a> <span class="url">testflight.apple.com/join/ddW91VwU</span></li>
+        </ul>
+      </li>
+      <li>
+        <h4>FIPS DNS <span class="st" data-repos="btcforplebs/fips-dns" hidden></span></h4>
+        <p>A DNS server you run yourself, which blocks ads and trackers for your own devices over the mesh.</p>
+        <ul>
+          <li><a href="https://github.com/btcforplebs/fips-dns">Source code</a> <span class="url">github.com/btcforplebs/fips-dns</span></li>
+        </ul>
+      </li>
+      <li>
+        <h4>FIPS VNC <span class="st" data-repos="btcforplebs/fips-vnc-apple" hidden></span></h4>
+        <p>Shares your Mac’s screen over the mesh, using FIPS Node; not open to testers yet.</p>
+        <ul>
+          <li><a href="https://github.com/btcforplebs/fips-vnc-apple">Source code</a> <span class="url">github.com/btcforplebs/fips-vnc-apple</span></li>
+        </ul>
+      </li>
+      <li>
+        <h4>Meshign <span class="st" data-repos="btcforplebs/meshign" hidden></span></h4>
         <p>A Nostr signer for iPhone, reached only over the FIPS mesh. Experimental: use a throwaway key, never your real nsec.</p>
         <ul>
           <li><a href="https://meshign.app">Website</a> <span class="url">meshign.app</span></li>
+        </ul>
+      </li>
+      <li>
+        <h4>Our FIPS fork <span class="st" data-repos="btcforplebs/fips" hidden></span></h4>
+        <p>The mesh software inside FIPS Node and FIPS Bridge: the original FIPS project by jmcorgan, plus our own changes.</p>
+        <ul>
+          <li><a href="https://github.com/btcforplebs/fips">Our fork</a> <span class="url">github.com/btcforplebs/fips</span></li>
+          <li><a href="https://github.com/jmcorgan/fips">Original project</a> <span class="url">github.com/jmcorgan/fips</span></li>
+        </ul>
+      </li>
+      <li>
+        <h4>FIPS demos</h4>
+        <p>Two pages that show how the mesh behaves.</p>
+        <ul>
+          <li><a href="/fips-audio/">A file that survives a broken network</a> <span class="url">btcforplebs.com/fips-audio</span></li>
+          <li><a href="/fips-mesh-sim/">Mesh simulator</a> <span class="url">btcforplebs.com/fips-mesh-sim</span></li>
         </ul>
       </li>
     </ul>
