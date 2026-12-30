@@ -559,7 +559,7 @@ Up to 8 streams can be open or waiting at once, shared by every app. A stream to
 {&quot;v&quot;:1,&quot;op&quot;:&quot;listen&quot;,&quot;ok&quot;:&quot;listening&quot;,&quot;port&quot;:8080}
 </code></pre>
 
-Choose a port from 1024 to 16383. Bind your server to the node&#39;s mesh address, then send <code>listen</code>. This class does both, checks the caller, and recovers after a restart:
+Choose a port from 1024 to 16383 (<a href="#port-ranges">how that fits FIPS&#39;s port ranges</a>). Bind your server to the node&#39;s mesh address, then send <code>listen</code>. This class does both, checks the caller, and recovers after a restart:
 <pre><code class="language-swift">import Foundation
 import Network
 
@@ -810,6 +810,19 @@ The project also offers a VPN, off by default, for apps that don&#39;t know FIPS
 <p>To reach a service you need two things: the node&#39;s npub and a port number. As a name that&#39;s <code>npub1….fips:8080</code>, and it works anywhere a host name does, with no public DNS lookup: the node works out the <code>fd…</code> address from the key. Use the name rather than a saved address where you can, because looking it up also teaches the node the key it needs to find a route.</p>
 <h3>Pick a port and stick to it</h3>
 <p>Ports are handed out as on any computer: first come, first served, and programs that need to find each other agree on a number by convention, the way web servers use 80. If yours is taken, show an error rather than moving to another one. With FIPS Node, choose from 1024 to 16383. With the daemon, any port your system lets you bind will do.</p>
+<h4 id="port-ranges">FIPS&#39;s own port ranges</h4>
+<p>FIPS also has port numbers of its own, called FSP ports, and upstream splits them into ranges (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md#ports">Ports in the v0.6.0 native API reference</a>):</p>
+<table>
+<thead><tr><th>FSP ports</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td style="white-space:nowrap">0-255</td><td>Protocol use</td></tr>
+<tr><td style="white-space:nowrap">256-1023</td><td>FIPS standard services. Port 256 carries the IPv6 traffic.</td></tr>
+<tr><td style="white-space:nowrap">1024-49151</td><td>Applications, well known</td></tr>
+<tr><td style="white-space:nowrap">49152-65535</td><td>Applications, ephemeral</td></tr>
+</tbody>
+</table>
+<p><strong>What the table covers.</strong> Only programs that use upstream&#39;s native datagram API, which upstream calls experimental and ships switched off. Ordinary TCP and UDP ports on <code>fips0</code> aren&#39;t bound by it: all of that traffic travels inside FSP port 256, and the daemon doesn&#39;t filter it by port, so a website on port 80 is fine (<a href="https://github.com/jmcorgan/fips/issues/195">Johnathan&#39;s answer</a>). FIPS Node&#39;s own limit for <code>listen</code> is separate and stays 1024 to 16383, plus 80.</p>
+<p><strong>Our advice, not upstream&#39;s rule:</strong> give a new app a fixed port from 1024 to 16383. That fits both FIPS Node&#39;s limit and upstream&#39;s application range.</p>
 <h3>The calling node is verified, but nobody checks who may call</h3>
 <p>The source address of a mesh connection is proven, so you can trust <strong>which node</strong> is calling. But once a port is open, any node on the mesh can call it, unless a firewall rule names who may. So <strong>your app must check who is calling</strong>, every time: work out the address of each npub you let in, and compare.</p>
 <h3>Plugging in, per platform</h3>
@@ -957,7 +970,7 @@ with socket.create_connection((&quot;npub1server...fips&quot;, 8080), timeout=10
 <h3 id="questions">Considerations and open questions</h3>
 <p>We first wrote these as open questions. Johnathan Corgan reviewed them, and most turn out to be answered by one idea: FIPS is a network layer like IP, and ports, service discovery, streams and permissions live above it, as on any network. Here is where each stands now.</p>
 <ol>
-<li><strong>Who hands out ports?</strong> <strong>Answered.</strong> As on any computer: first come, first served, and programs that need to find each other agree on a number by convention (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-concepts.md?plain=1#L120-L128">concepts</a>). An app that listens asks for an exact port, and if that port is taken it gets an error, never a different port, because peers would then reach the wrong app.</li>
+<li><strong>Who hands out ports?</strong> <strong>Answered.</strong> As on any computer: first come, first served, and programs that need to find each other agree on a number by convention (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-concepts.md?plain=1#L120-L128">concepts</a>). An app that listens asks for an exact port, and if that port is taken it gets an error, never a different port, because peers would then reach the wrong app. Upstream&#39;s ranges for FIPS&#39;s own ports, and the range we suggest for a new app, are in <a href="#port-ranges">FIPS&#39;s own port ranges</a>.</li>
 <li><strong>How does a caller find a service?</strong> <strong>Answered.</strong> As on the internet: someone tells it the address and port, or it looks them up in something built for that (DNS, a directory, a QR code, an app&#39;s contact list). Bloom filters are routing data and can&#39;t become a service directory (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-bloom-filters.md?plain=1#L27-L38">what bloom filters answer</a>).</li>
 <li><strong>Who may connect?</strong> <strong>Answered.</strong> The firewall and the application, as on any network. For services on <code>fips0</code>, the mesh firewall can name exactly which nodes may use each port, and the app checks the caller&#39;s mesh address on every connection (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-security.md?plain=1#L17-L48">identity is not authorization</a>, <a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/how-to/enable-mesh-firewall.md?plain=1#L114-L172">firewall rules</a>).</li>
 <li><strong>Streams.</strong> <strong>Answered.</strong> TCP over <code>fips0</code> is the intended answer. ROD is a mechanism inside the protocol for moving one large object between neighbors, not an app streams layer, and v2 is a protocol generation whose app interface isn&#39;t designed yet (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/design/fips-native-api.md?plain=1#L31-L53">design note</a>).</li>
