@@ -559,7 +559,7 @@ Up to 8 streams can be open or waiting at once, shared by every app. A stream to
 {&quot;v&quot;:1,&quot;op&quot;:&quot;listen&quot;,&quot;ok&quot;:&quot;listening&quot;,&quot;port&quot;:8080}
 </code></pre>
 
-Choose a port from 1024 to 16383 (<a href="#port-ranges">how that fits FIPS&#39;s port ranges</a>). Bind your server to the node&#39;s mesh address, then send <code>listen</code>. This class does both, checks the caller, and recovers after a restart:
+Choose a port from 1024 to 16383, or port 80 for a website (<a href="#port-ranges">how that fits FIPS&#39;s port ranges</a>). Bind your server to the node&#39;s mesh address, then send <code>listen</code>. This class does both, checks the caller, and recovers after a restart:
 <pre><code class="language-swift">import Foundation
 import Network
 
@@ -809,7 +809,7 @@ The project also offers a VPN, off by default, for apps that don&#39;t know FIPS
 <h3>A service is a node&#39;s npub and a port</h3>
 <p>To reach a service you need two things: the node&#39;s npub and a port number. As a name that&#39;s <code>npub1….fips:8080</code>, and it works anywhere a host name does, with no public DNS lookup: the node works out the <code>fd…</code> address from the key. Use the name rather than a saved address where you can, because looking it up also teaches the node the key it needs to find a route.</p>
 <h3>Pick a port and stick to it</h3>
-<p>Ports are handed out as on any computer: first come, first served, and programs that need to find each other agree on a number by convention, the way web servers use 80. If yours is taken, show an error rather than moving to another one. With FIPS Node, choose from 1024 to 16383. With the daemon, any port your system lets you bind will do.</p>
+<p>Ports are handed out as on any computer: first come, first served, and programs that need to find each other agree on a number by convention, the way web servers use 80. If yours is taken, show an error rather than moving to another one. With FIPS Node, choose from 1024 to 16383, or port 80 for a website. With the daemon, any port your system lets you bind will do.</p>
 <h4 id="port-ranges">FIPS&#39;s own port ranges</h4>
 <p>FIPS also has port numbers of its own, called FSP ports, and upstream splits them into ranges (<a href="https://github.com/jmcorgan/fips/blob/v0.6.0/docs/reference/native-api.md#ports">Ports in the v0.6.0 native API reference</a>):</p>
 <table>
@@ -928,7 +928,7 @@ with socket.create_connection((&quot;npub1server...fips&quot;, 8080), timeout=10
 <p>Then your app serves on that port with ordinary TCP or UDP sockets, bound to the node&#39;s mesh address from <code>status</code> (or <code>::</code> on iPhone and iPad). A peer reaches you at <code>[fd…]:8080</code> or <code>&lt;your node npub&gt;.fips:8080</code>.</p>
 <p>Rules to know:</p>
 <ul>
-<li><strong>Ports 1024-16383 only</strong>, plus port 80, which is kept for Nostr Vault. At most 8 per app and 32 per node.</li>
+<li><strong>Ports 1024-16383 only</strong>, plus port 80, open to any app, first come, first served. A site on port 80 opens without a port in the link (<code>http://npub1….fips/</code>); on any other port the link needs it. At most 8 per app and 32 per node.</li>
 <li><strong>A restart ends open connections.</strong> <code>run_id</code> changes. Your port opens again if you asked for it recently (<a href="#step-restart">details</a>).</li>
 <li><strong>On a Mac</strong>, your socket must already be bound to the node&#39;s mesh address before you send <code>listen</code>, and a server on every address (<code>[::]</code>) is refused.</li>
 <li><strong>On a Mac with only the <code>network.client</code> sandbox permission</strong>, <code>connect()</code> your UDP socket to <code>127.0.0.1:4240</code> before sending, or you won&#39;t receive the reply.</li>
